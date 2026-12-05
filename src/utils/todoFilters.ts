@@ -40,9 +40,10 @@ export function matchesFilter(todo: Todo, filter: FilterOption) {
 
 export function matchesView(todo: Todo, view: string) {
   switch (view) {
-    case "overview":
     case "all":
       return true;
+    case "available":
+      return !todo.completed;
     case "today":
       return isToday(todo.dueDate) && !todo.completed;
     case "upcoming":
@@ -57,18 +58,17 @@ export function matchesView(todo: Todo, view: string) {
 }
 
 export function countForView(todos: Todo[], view: string) {
-  if (view === "overview") {
-    return todos.length;
-  }
-  if (view === "all") {
-    return todos.filter((todo) => !todo.completed).length;
-  }
   return todos.filter((todo) => matchesView(todo, view)).length;
 }
 
 export function sortTodos(todos: Todo[], sortBy: SortOption) {
   const copy = [...todos];
   copy.sort((a, b) => {
+    // Incomplete tasks always stay above completed ones.
+    if (a.completed !== b.completed) {
+      return a.completed ? 1 : -1;
+    }
+
     switch (sortBy) {
       case "oldest":
         return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();

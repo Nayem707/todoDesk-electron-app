@@ -3,8 +3,8 @@ import {
   ArrowLeft,
   CalendarClock,
   CheckCircle2,
+  Circle,
   Flame,
-  LayoutDashboard,
   ListTodo,
   Plus,
   Sun,
@@ -21,23 +21,23 @@ import type {
   TodoListFilter,
 } from "../types/todo";
 import { countForView, queryTodos } from "../utils/todoFilters";
-import { ListOverview } from "./todo/ListOverview";
 
 const LIST_TABS: {
   id: TodoListFilter;
   label: string;
   icon: TabItem["icon"];
 }[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "all", label: "All Tasks", icon: ListTodo },
+  { id: "available", label: "Available", icon: Circle },
+  { id: "completed", label: "Completed", icon: CheckCircle2 },
   { id: "today", label: "Today", icon: Sun },
   { id: "upcoming", label: "Upcoming", icon: CalendarClock },
-  { id: "completed", label: "Completed", icon: CheckCircle2 },
   { id: "high", label: "High Priority", icon: Flame },
 ];
 
-const TITLES: Record<Exclude<TodoListFilter, "overview">, string> = {
+const TITLES: Record<TodoListFilter, string> = {
   all: "All Tasks",
+  available: "Available",
   today: "Today",
   upcoming: "Upcoming",
   completed: "Completed",
@@ -109,11 +109,7 @@ export function TasksPage({
           </button>
           <h1 className="truncate text-2xl font-semibold">{listName}</h1>
           <p className="mt-1 text-sm text-[rgb(var(--muted))]">
-            {loading
-              ? "Loading tasks…"
-              : filter === "overview"
-                ? `${listTodos.length} task${listTodos.length === 1 ? "" : "s"} in this list`
-                : `${visible.length} shown`}
+            {loading ? "Loading tasks…" : `${visible.length} shown`}
           </p>
         </div>
         <button
@@ -133,60 +129,47 @@ export function TasksPage({
         ariaLabel="Task list views"
       />
 
-      {filter === "overview" ? (
-        <ListOverview
-          todos={listTodos}
-          loading={loading}
-          onCreate={onCreate}
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchBar value={search} onChange={setSearch} inputRef={searchRef} />
+        <FilterBar
+          filter={statusFilter}
+          sort={sort}
+          onFilterChange={setStatusFilter}
+          onSortChange={setSort}
+        />
+      </div>
+
+      {loading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div
+              key={index}
+              className="h-24 animate-pulse rounded-2xl bg-black/10 dark:bg-white/10"
+            />
+          ))}
+        </div>
+      ) : (
+        <TodoList
+          todos={visible}
+          emptyTitle={search ? "No matching tasks" : `No ${TITLES[filter].toLowerCase()}`}
+          emptyDescription={
+            search
+              ? "Try a different search, filter, or sort."
+              : "Create a task in this list to get started."
+          }
+          action={
+            <button
+              type="button"
+              onClick={onCreate}
+              className="rounded-lg bg-[rgb(var(--accent))] px-3 py-2 text-sm font-medium text-[rgb(var(--accent-foreground))]"
+            >
+              New Task
+            </button>
+          }
           onToggle={(todo) => void toggleTodo(todo.id)}
           onEdit={onEdit}
           onDelete={onDelete}
         />
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchBar value={search} onChange={setSearch} inputRef={searchRef} />
-            <FilterBar
-              filter={statusFilter}
-              sort={sort}
-              onFilterChange={setStatusFilter}
-              onSortChange={setSort}
-            />
-          </div>
-
-          {loading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="h-24 animate-pulse rounded-2xl bg-black/10 dark:bg-white/10"
-                />
-              ))}
-            </div>
-          ) : (
-            <TodoList
-              todos={visible}
-              emptyTitle={search ? "No matching tasks" : `No ${TITLES[filter].toLowerCase()}`}
-              emptyDescription={
-                search
-                  ? "Try a different search, filter, or sort."
-                  : "Create a task in this list to get started."
-              }
-              action={
-                <button
-                  type="button"
-                  onClick={onCreate}
-                  className="rounded-lg bg-[rgb(var(--accent))] px-3 py-2 text-sm font-medium text-[rgb(var(--accent-foreground))]"
-                >
-                  New Task
-                </button>
-              }
-              onToggle={(todo) => void toggleTodo(todo.id)}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
-          )}
-        </>
       )}
     </div>
   );

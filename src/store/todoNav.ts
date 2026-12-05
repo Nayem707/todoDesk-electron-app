@@ -5,7 +5,7 @@ export const todoNav: TodoNavState = {
   screen: "projects",
   projectId: null,
   listId: null,
-  filter: "overview",
+  filter: "all",
 };
 
 export function setTodoNav(patch: Partial<TodoNavState>) {

@@ -1,13 +1,6 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { toast, Toaster } from "sonner";
 import { AppShell } from "./layouts/AppShell";
-import { AssistantPage } from "./pages/AssistantPage";
-import { ClipboardPage } from "./pages/ClipboardPage";
-import { MarkdownPage } from "./pages/MarkdownPage";
-import { QuizPage } from "./pages/QuizPage";
-import { SettingsPage } from "./pages/SettingsPage";
-import { TodoPage } from "./pages/TodoPage";
-import { WebAnalyzePage } from "./pages/WebAnalyzePage";
 import { todoNav } from "./store/todoNav";
 import { TodoModal } from "./components/TodoModal";
 import { ConfirmDialog } from "./components/ConfirmDialog";
@@ -16,6 +9,36 @@ import { SettingsProvider, useSettings } from "./store/SettingsProvider";
 import { ClipboardProvider } from "./store/ClipboardProvider";
 import { TodoProvider, useTodos } from "./store/TodoProvider";
 import type { AppView, Todo, TodoInput } from "./types/todo";
+
+const TodoPage = lazy(() =>
+  import("./pages/TodoPage").then((module) => ({ default: module.TodoPage }))
+);
+const ClipboardPage = lazy(() =>
+  import("./pages/ClipboardPage").then((module) => ({ default: module.ClipboardPage }))
+);
+const MarkdownPage = lazy(() =>
+  import("./pages/MarkdownPage").then((module) => ({ default: module.MarkdownPage }))
+);
+const AssistantPage = lazy(() =>
+  import("./pages/AssistantPage").then((module) => ({ default: module.AssistantPage }))
+);
+const WebAnalyzePage = lazy(() =>
+  import("./pages/WebAnalyzePage").then((module) => ({ default: module.WebAnalyzePage }))
+);
+const QuizPage = lazy(() =>
+  import("./pages/QuizPage").then((module) => ({ default: module.QuizPage }))
+);
+const SettingsPage = lazy(() =>
+  import("./pages/SettingsPage").then((module) => ({ default: module.SettingsPage }))
+);
+
+function PageFallback() {
+  return (
+    <div className="flex h-full items-center justify-center p-6">
+      <div className="h-8 w-8 animate-pulse rounded-full bg-black/10 dark:bg-white/10" />
+    </div>
+  );
+}
 
 function AppFrame() {
   const { resolvedTheme, settings } = useSettings();
@@ -96,7 +119,7 @@ function AppFrame() {
   return (
     <>
       <AppShell view={view} onViewChange={setView} onCreate={openCreate}>
-        {page}
+        <Suspense fallback={<PageFallback />}>{page}</Suspense>
       </AppShell>
       <TodoModal
         open={modalOpen}

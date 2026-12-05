@@ -4,8 +4,8 @@ export type ThemePreference = "light" | "dark" | "system";
 export type TodoScreen = "projects" | "project" | "list";
 
 export type TodoListFilter =
-  | "overview"
   | "all"
+  | "available"
   | "today"
   | "upcoming"
   | "completed"

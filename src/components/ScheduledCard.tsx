@@ -11,7 +11,6 @@ import {
 import {
   calendarDaysUntil,
   getProjectDeadlineInfo,
-  type DeadlineTone,
 } from "../utils/dates";
 import { cn } from "../utils/cn";
 import { ExpandableText } from "./ExpandableText";
@@ -292,67 +291,76 @@ export function ScheduledCard({
       {description ? (
         <ExpandableText
           text={descriptionLabel ? `${descriptionLabel} ${description}` : description}
-          lines={2}
-          expandLabel="More"
-          collapseLabel="Less"
           className="mt-2"
         />
       ) : (
         <p className="mt-2 text-sm text-[rgb(var(--muted))]">No description</p>
       )}
 
-      {status !== undefined && onStatusChange ? (
-        <div ref={statusRef} className="relative mt-3 self-start">
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              setStatusMenuOpen((open) => !open);
-            }}
-            disabled={statusSaving}
-            aria-label={`Change task list status, currently ${currentStatus.label}`}
-            aria-haspopup="menu"
-            aria-expanded={statusMenuOpen}
-            className={cn(
-              "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:cursor-wait disabled:opacity-70",
-              currentStatus.className
-            )}
-          >
-            <span className={cn("h-2 w-2 rounded-full", currentStatus.dotClassName)} />
-            {currentStatus.label}
-            <ChevronDown size={13} />
-          </button>
-          {statusMenuOpen ? (
-            <div
-              role="menu"
-              className="absolute left-0 top-full z-20 mt-1 min-w-40 rounded-xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-1 shadow-xl"
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {status !== undefined && onStatusChange ? (
+          <div ref={statusRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setStatusMenuOpen((open) => !open);
+              }}
+              disabled={statusSaving}
+              aria-label={`Change task list status, currently ${currentStatus.label}`}
+              aria-haspopup="menu"
+              aria-expanded={statusMenuOpen}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:cursor-wait disabled:opacity-70",
+                currentStatus.className
+              )}
             >
-              {taskListStatuses.map((nextStatus) => {
-                const option = statusDetails[nextStatus];
-                return (
-                  <button
-                    key={nextStatus}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={selectedStatus === nextStatus}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void changeStatus(nextStatus);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10"
-                  >
-                    <span
-                      className={cn("h-2 w-2 rounded-full", option.dotClassName)}
-                    />
-                    <span className="flex-1">{option.label}</span>
-                    {selectedStatus === nextStatus ? <Check size={14} /> : null}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+              <span className={cn("h-2 w-2 rounded-full", currentStatus.dotClassName)} />
+              {currentStatus.label}
+              <ChevronDown size={13} />
+            </button>
+            {statusMenuOpen ? (
+              <div
+                role="menu"
+                className="absolute left-0 top-full z-20 mt-1 min-w-40 rounded-xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-1 shadow-xl"
+              >
+                {taskListStatuses.map((nextStatus) => {
+                  const option = statusDetails[nextStatus];
+                  return (
+                    <button
+                      key={nextStatus}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={selectedStatus === nextStatus}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void changeStatus(nextStatus);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10"
+                    >
+                      <span
+                        className={cn("h-2 w-2 rounded-full", option.dotClassName)}
+                      />
+                      <span className="flex-1">{option.label}</span>
+                      {selectedStatus === nextStatus ? <Check size={14} /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        <span
+          className={cn(
+            "inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-medium",
+            countdownToneClass[countdown.tone]
+          )}
+          aria-label={`${entityLabel} countdown`}
+          title={countdown.helper}
+        >
+          {countdown.label}
+        </span>
+      </div>
 
       <section className="mt-5" aria-label={`${entityLabel} progress`}>
         <div className="h-2.5 overflow-hidden rounded-full border border-[rgb(var(--border))] bg-black/[0.03] dark:bg-white/[0.04]">
@@ -395,53 +403,6 @@ export function ScheduledCard({
           </div>
         </div>
       </section>
-
-      {status !== undefined && selectedStatus === "completed" ? (
-        <DonePanel entityLabel={entityLabel} />
-      ) : (
-        <CountdownPanel
-          entityLabel={entityLabel}
-          label={countdown.label}
-          tone={countdown.tone}
-          helper={countdown.helper}
-        />
-      )}
     </article>
-  );
-}
-
-function CountdownPanel({
-  entityLabel,
-  label,
-  tone,
-  helper,
-}: {
-  entityLabel: string;
-  label: string;
-  tone: DeadlineTone;
-  helper: string;
-}) {
-  return (
-    <section
-      className={cn(
-        "mt-3 rounded-xl border px-3 py-3 text-center",
-        countdownToneClass[tone]
-      )}
-      aria-label={`${entityLabel} countdown`}
-    >
-      <p className="text-base font-semibold">{label}</p>
-      <p className="mt-1 text-xs opacity-80">{helper}</p>
-    </section>
-  );
-}
-
-function DonePanel({ entityLabel }: { entityLabel: string }) {
-  return (
-    <section
-      className="mt-3 flex min-h-[70px] items-center justify-center rounded-xl border border-green-200 bg-green-50 px-3 py-3 text-center text-green-800 dark:border-green-900 dark:bg-green-950/50 dark:text-green-200"
-      aria-label={`${entityLabel} completed`}
-    >
-      <p className="text-base font-semibold">Done</p>
-    </section>
   );
 }

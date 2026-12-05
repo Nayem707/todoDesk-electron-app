@@ -61,7 +61,7 @@ export function TodoCard({ todo, onToggle, onEdit, onDelete }: TodoCardProps) {
               </button>
             </div>
           </div>
-          {todo.description ? <ExpandableText text={todo.description} lines={2} /> : null}
+          {todo.description ? <ExpandableText text={todo.description} /> : null}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <PriorityBadge priority={todo.priority} />
             <span

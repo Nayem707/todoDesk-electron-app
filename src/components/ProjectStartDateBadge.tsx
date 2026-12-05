@@ -35,9 +35,6 @@ export function ProjectStartDateBadge({
     >
       <PlayCircle size={14} className="mt-0.5 shrink-0 opacity-80" />
       <div className="min-w-0 leading-tight">
-        <p className="truncate text-[11px] font-medium uppercase tracking-wide opacity-70">
-          Start date
-        </p>
         <p className="truncate text-xs font-semibold">{label}</p>
         {fullDate && label !== fullDate ? (
           <p className="mt-0.5 truncate text-[11px] opacity-70">{fullDate}</p>

@@ -10,14 +10,14 @@ interface ExpandableTextProps {
 }
 
 /**
- * Shows up to `lines` (default 2). If the text overflows, offers Load More / Show Less.
+ * Shows up to `lines` (default 1). If the text overflows, offers Show more / Show less.
  */
 export function ExpandableText({
   text,
-  lines = 2,
+  lines = 1,
   className,
-  expandLabel = "Load More",
-  collapseLabel = "Show Less",
+  expandLabel = "Show more",
+  collapseLabel = "Show less",
 }: ExpandableTextProps) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [expanded, setExpanded] = useState(false);
