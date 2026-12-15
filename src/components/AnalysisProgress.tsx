@@ -1,12 +1,9 @@
 import { Check, Loader2 } from "lucide-react";
-import type { FormAnalysisStep } from "../types/formAssistant";
 import { cn } from "../utils/cn";
 
-const FORM_STEPS: { id: FormAnalysisStep; label: string }[] = [
-  { id: "opening", label: "Opening website" },
-  { id: "loading", label: "Loading page" },
-  { id: "detecting", label: "Detecting form fields" },
-  { id: "mapping", label: "Mapping fields" },
+const DEFAULT_STEPS: { id: string; label: string }[] = [
+  { id: "loading", label: "Loading" },
+  { id: "analyzing", label: "Analyzing" },
 ];
 
 interface AnalysisProgressProps {
@@ -15,7 +12,11 @@ interface AnalysisProgressProps {
   title?: string;
 }
 
-export function AnalysisProgress({ step, steps = FORM_STEPS, title = "Analyzing website…" }: AnalysisProgressProps) {
+export function AnalysisProgress({
+  step,
+  steps = DEFAULT_STEPS,
+  title = "Working…",
+}: AnalysisProgressProps) {
   const activeIndex = step ? Math.max(0, steps.findIndex((item) => item.id === step)) : 0;
 
   return (

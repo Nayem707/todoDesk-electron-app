@@ -90,7 +90,7 @@ runMigrations(migrated);
 runMigrations(migrated);
 
 const versions = migrated.exec("SELECT version FROM schema_migrations ORDER BY version")[0].values.map((row) => row[0]);
-if (versions.join(",") !== "1,2,3,4,5,6,7,8,9,10,11,12,13,14") {
+if (versions.join(",") !== "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17") {
   throw new Error(`Migration versions mismatch: ${versions.join(",")}`);
 }
 
@@ -334,25 +334,31 @@ if (!aiImageCols.includes("image_path") || !aiImageCols.includes("image_mime")) 
   throw new Error("AI message image columns were not created for existing users");
 }
 
-const formAnalysesReady = existingUser.exec(
+const formAnalysesGone = existingUser.exec(
   "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'form_analyses'"
 )[0];
-if (!formAnalysesReady) {
-  throw new Error("Form analysis table was not created for existing users");
+if (formAnalysesGone) {
+  throw new Error("form_analyses should be dropped after Form Assistant removal");
+}
+const webScansReady = existingUser.exec(
+  "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'web_scans'"
+)[0];
+if (!webScansReady) {
+  throw new Error("Web scans table was not created for existing users");
 }
 migrated.run(
-  `INSERT INTO form_analyses (id, url, title, status, fields, field_count, created_at, updated_at)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ["fa-1", "https://example.com/apply", "Apply", "completed", JSON.stringify([{ key: "f1" }]), 1, now, now]
+  `INSERT INTO web_scans (id, url, domain, status, overall_score, critical_count, high_count, created_at, updated_at)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ["ws-1", "https://example.com/", "example.com", "completed", 88, 0, 1, now, now]
 );
 try {
   migrated.run(
-    `INSERT INTO form_analyses (id, url, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
-    ["fa-bad", "https://example.com", "running", now, now]
+    `INSERT INTO web_scans (id, url, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
+    ["ws-bad", "https://example.com", "running", now, now]
   );
-  throw new Error("Invalid form analysis status was allowed");
+  throw new Error("Invalid web scan status was allowed");
 } catch (error) {
-  if (String(error.message || error).includes("Invalid form analysis status was allowed")) {
+  if (String(error.message || error).includes("Invalid web scan status was allowed")) {
     throw error;
   }
 }

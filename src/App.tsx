@@ -28,6 +28,9 @@ const WebAnalyzePage = lazy(() =>
 const QuizPage = lazy(() =>
   import("./pages/QuizPage").then((module) => ({ default: module.QuizPage }))
 );
+const ScannerPage = lazy(() =>
+  import("./pages/ScannerPage").then((module) => ({ default: module.ScannerPage }))
+);
 const SettingsPage = lazy(() =>
   import("./pages/SettingsPage").then((module) => ({ default: module.SettingsPage }))
 );
@@ -106,6 +109,9 @@ function AppFrame() {
     if (view === "quiz") {
       return <QuizPage />;
     }
+    if (view === "scanner") {
+      return <ScannerPage />;
+    }
     return (
       <TodoPage
         searchRef={searchRef}
@@ -118,7 +124,7 @@ function AppFrame() {
 
   return (
     <>
-      <AppShell view={view} onViewChange={setView} onCreate={openCreate}>
+      <AppShell view={view} onViewChange={setView}>
         <Suspense fallback={<PageFallback />}>{page}</Suspense>
       </AppShell>
       <TodoModal

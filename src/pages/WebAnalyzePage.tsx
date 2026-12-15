@@ -1,20 +1,26 @@
 import { useState, type ComponentType } from "react";
-import { Gauge, Route, ScanSearch, type LucideIcon } from "lucide-react";
+import { Gauge, Route, Shield, type LucideIcon } from "lucide-react";
 import { cn } from "../utils/cn";
-import { FormAssistantPage } from "./FormAssistantPage";
 import { TraceroutePage } from "./TraceroutePage";
 import { WebAuditPage } from "./WebAuditPage";
+import { WebScannerPage } from "./WebScannerPage";
 
-type WebAnalyzeTool = "formAssistant" | "webAudit" | "traceroute";
+type WebAnalyzeTool = "webScanner" | "webAudit" | "traceroute";
 
 /** Adding a Web Analyze tool only needs an entry here. */
-const TOOLS: { id: WebAnalyzeTool; label: string; icon: LucideIcon; description: string; component: ComponentType }[] = [
+const TOOLS: {
+  id: WebAnalyzeTool;
+  label: string;
+  icon: LucideIcon;
+  description: string;
+  component: ComponentType;
+}[] = [
   {
-    id: "formAssistant",
-    label: "Form Assistant",
-    icon: ScanSearch,
-    description: "Detect the form fields on a website and see what each one asks for.",
-    component: FormAssistantPage,
+    id: "webScanner",
+    label: "Web Scanner",
+    icon: Shield,
+    description: "Security posture: TLS, headers, DNS, exposures, and reputation heuristics.",
+    component: WebScannerPage,
   },
   {
     id: "webAudit",
@@ -33,7 +39,7 @@ const TOOLS: { id: WebAnalyzeTool; label: string; icon: LucideIcon; description:
 ];
 
 /** Remembered across navigation so returning to Web Analyze reopens the last tool. */
-let lastTool: WebAnalyzeTool = "formAssistant";
+let lastTool: WebAnalyzeTool = "webScanner";
 
 export function WebAnalyzePage() {
   const [tool, setToolState] = useState<WebAnalyzeTool>(lastTool);

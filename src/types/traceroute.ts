@@ -51,10 +51,31 @@ export interface TraceError {
   message: string;
 }
 
+export interface TraceSummary {
+  id: string;
+  target: string;
+  destination: string;
+  resolvedIp: string | null;
+  status: "completed" | "failed";
+  errorCode: string | null;
+  errorMessage: string | null;
+  outcome: TraceOutcome | null;
+  reached: boolean;
+  totalHops: number;
+  durationMs: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TraceRecord extends TraceSummary {
+  result: TraceResult | null;
+}
+
 /** A partial result (cancelled/timed out) comes back with both fields set. */
 export interface TraceResponse {
   result: TraceResult | null;
   error: TraceError | null;
+  trace?: TraceRecord | null;
 }
 
 export type TraceProgressEvent =

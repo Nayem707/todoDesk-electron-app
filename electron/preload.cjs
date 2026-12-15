@@ -72,27 +72,17 @@ contextBridge.exposeInMainWorld("aiAPI", {
   },
 });
 
-contextBridge.exposeInMainWorld("formAssistantAPI", {
-  analyze: (url, requestId) => invoke("formAssistant:analyze", url, requestId),
-  cancel: (requestId) => invoke("formAssistant:cancel", requestId),
-  getHistory: () => invoke("formAssistant:getHistory"),
-  getAnalysis: (id) => invoke("formAssistant:get", id),
-  deleteAnalysis: (id) => invoke("formAssistant:delete", id),
-  updateMapping: (id, fieldKey, mappedField) =>
-    invoke("formAssistant:updateMapping", id, fieldKey, mappedField),
+contextBridge.exposeInMainWorld("webScannerAPI", {
+  start: (url, requestId) => invoke("webScanner:start", url, requestId),
+  cancel: (requestId) => invoke("webScanner:cancel", requestId),
+  getHistory: () => invoke("webScanner:getHistory"),
+  getScan: (id) => invoke("webScanner:get", id),
+  deleteScan: (id) => invoke("webScanner:delete", id),
+  exportReport: (id, format) => invoke("webScanner:export", id, format),
   onProgress: (callback) => {
     const listener = (_event, payload) => callback(payload);
-    ipcRenderer.on("formAssistant:progress", listener);
-    return () => ipcRenderer.removeListener("formAssistant:progress", listener);
-  },
-  previewAutofill: (id) => invoke("formAssistant:previewAutofill", id),
-  autofill: (id, requestId) => invoke("formAssistant:autofill", id, requestId),
-  cancelAutofill: (requestId) => invoke("formAssistant:cancelAutofill", requestId),
-  closeBrowser: () => invoke("formAssistant:closeBrowser"),
-  onFillProgress: (callback) => {
-    const listener = (_event, payload) => callback(payload);
-    ipcRenderer.on("formAssistant:fillProgress", listener);
-    return () => ipcRenderer.removeListener("formAssistant:fillProgress", listener);
+    ipcRenderer.on("webScanner:progress", listener);
+    return () => ipcRenderer.removeListener("webScanner:progress", listener);
   },
 });
 
@@ -112,6 +102,9 @@ contextBridge.exposeInMainWorld("webAuditAPI", {
 contextBridge.exposeInMainWorld("tracerouteAPI", {
   start: (target, requestId) => invoke("traceroute:start", target, requestId),
   cancel: (requestId) => invoke("traceroute:cancel", requestId),
+  getHistory: () => invoke("traceroute:getHistory"),
+  getTrace: (id) => invoke("traceroute:get", id),
+  deleteTrace: (id) => invoke("traceroute:delete", id),
   onProgress: (callback) => {
     const listener = (_event, payload) => callback(payload);
     ipcRenderer.on("traceroute:progress", listener);
@@ -148,6 +141,26 @@ contextBridge.exposeInMainWorld("quizAPI", {
     getModels: (baseUrl) => invoke("quizAi:getModels", baseUrl),
     checkConnection: (input) => invoke("quizAi:checkConnection", input),
     analyzePerformance: (attemptId, force) => invoke("quizAi:analyzePerformance", attemptId, force),
+  },
+});
+
+contextBridge.exposeInMainWorld("scannerAPI", {
+  getEngineStatus: () => invoke("scanner:getEngineStatus"),
+  pickTargets: (mode) => invoke("scanner:pickTargets", mode),
+  start: (paths, requestId) => invoke("scanner:start", paths, requestId),
+  cancel: (requestId) => invoke("scanner:cancel", requestId),
+  list: () => invoke("scanner:list"),
+  get: (id) => invoke("scanner:get", id),
+  deleteScan: (id) => invoke("scanner:delete", id),
+  exportReport: (id) => invoke("scanner:export", id),
+  listQuarantine: () => invoke("scanner:listQuarantine"),
+  quarantine: (input) => invoke("scanner:quarantine", input),
+  restoreQuarantine: (id) => invoke("scanner:restoreQuarantine", id),
+  deleteQuarantine: (id) => invoke("scanner:deleteQuarantine", id),
+  onProgress: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("scanner:progress", listener);
+    return () => ipcRenderer.removeListener("scanner:progress", listener);
   },
 });
 

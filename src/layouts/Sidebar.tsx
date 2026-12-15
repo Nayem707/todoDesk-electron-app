@@ -3,9 +3,9 @@ import {
   FileText,
   GraduationCap,
   ListTodo,
-  Plus,
   ScanSearch,
   Settings,
+  Shield,
   Sparkles,
 } from "lucide-react";
 import { useClipboard } from "../store/ClipboardProvider";
@@ -16,7 +16,6 @@ import { cn } from "../utils/cn";
 interface SidebarProps {
   view: AppView;
   onViewChange: (view: AppView) => void;
-  onCreate: () => void;
 }
 
 const NAV: { id: AppView; label: string; icon: typeof ListTodo }[] = [
@@ -25,10 +24,11 @@ const NAV: { id: AppView; label: string; icon: typeof ListTodo }[] = [
   { id: "markdown", label: "Markdown", icon: FileText },
   { id: "assistant", label: "Assistant", icon: Sparkles },
   { id: "webAnalyze", label: "Web Analyze", icon: ScanSearch },
+  { id: "scanner", label: "Scanner", icon: Shield },
   { id: "quiz", label: "Quiz", icon: GraduationCap },
 ];
 
-export function Sidebar({ view, onViewChange, onCreate }: SidebarProps) {
+export function Sidebar({ view, onViewChange }: SidebarProps) {
   const { stats } = useTodos();
   const { items: clipboardItems } = useClipboard();
 
@@ -39,18 +39,7 @@ export function Sidebar({ view, onViewChange, onCreate }: SidebarProps) {
 
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-[rgb(var(--border))] bg-[rgb(var(--sidebar))]">
-      <div className="px-3 pb-3 pt-4">
-        <button
-          type="button"
-          onClick={onCreate}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-[rgb(var(--accent))] px-3 py-2 text-sm font-medium text-[rgb(var(--accent-foreground))] transition hover:opacity-90"
-        >
-          <Plus size={16} />
-          New Task
-        </button>
-      </div>
-
-      <nav className="flex-1 space-y-0.5 px-3">
+      <nav className="flex-1 space-y-0.5 px-3 pt-4">
         {NAV.map((item) => (
           <NavButton
             key={item.id}

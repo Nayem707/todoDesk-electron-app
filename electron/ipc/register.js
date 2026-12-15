@@ -5,10 +5,11 @@ import * as settingsRepository from "../database/settingsRepository.js";
 import * as clipboardRepository from "../database/clipboardRepository.js";
 import * as markdownRepository from "../database/markdownRepository.js";
 import * as aiService from "../ai/aiService.js";
-import * as formAssistantService from "../formAssistant/formAssistantService.js";
 import * as webAuditService from "../webAudit/webAuditService.js";
 import * as tracerouteService from "../traceroute/tracerouteService.js";
 import * as quizService from "../quiz/quizService.js";
+import * as scannerService from "../scanner/scannerService.js";
+import * as webScannerService from "../webScanner/webScannerService.js";
 import { writeClipboardInternal } from "../clipboardWatcher.js";
 
 function handle(channel, handler) {
@@ -188,10 +189,11 @@ export function registerIpcHandlers(getMainWindow) {
   });
 
   const handleTrusted = createTrustedHandler(getMainWindow);
-  registerFormAssistantHandlers(handleTrusted);
+  registerWebScannerHandlers(handleTrusted);
   registerWebAuditHandlers(handleTrusted);
   registerTracerouteHandlers(handleTrusted);
   registerQuizHandlers(handleTrusted);
+  registerScannerHandlers(handleTrusted, getMainWindow);
 }
 
 /** Handlers that drive a real browser only accept requests from the app's own window. */
@@ -241,6 +243,9 @@ function registerWebAuditHandlers(handleTrusted) {
 }
 
 function registerTracerouteHandlers(handleTrusted) {
+  handleTrusted("traceroute:getHistory", () => tracerouteService.listTraces());
+  handleTrusted("traceroute:get", (_event, id) => tracerouteService.getTrace(id));
+  handleTrusted("traceroute:delete", (_event, id) => tracerouteService.deleteTrace(id));
   handleTrusted("traceroute:cancel", (_event, requestId) =>
     tracerouteService.cancelTrace(typeof requestId === "string" ? requestId : null)
   );
@@ -323,43 +328,67 @@ function registerQuizHandlers(handleTrusted) {
   handleTrusted("quiz:stats", () => quizService.getStats());
 }
 
-function registerFormAssistantHandlers(handleTrusted) {
-  handleTrusted("formAssistant:getHistory", () => formAssistantService.listAnalyses());
-  handleTrusted("formAssistant:get", (_event, id) => formAssistantService.getAnalysis(id));
-  handleTrusted("formAssistant:delete", (_event, id) => formAssistantService.deleteAnalysis(id));
-  handleTrusted("formAssistant:updateMapping", (_event, id, fieldKey, mappedField) =>
-    formAssistantService.updateFieldMapping(id, fieldKey, mappedField ?? null)
+function registerWebScannerHandlers(handleTrusted) {
+  handleTrusted("webScanner:getHistory", () => webScannerService.listScans());
+  handleTrusted("webScanner:get", (_event, id) => webScannerService.getScan(id));
+  handleTrusted("webScanner:delete", (_event, id) => webScannerService.deleteScan(id));
+  handleTrusted("webScanner:export", (_event, id, format) =>
+    webScannerService.exportScan(id, format === "csv" || format === "txt" ? format : "json")
   );
-  handleTrusted("formAssistant:cancel", (_event, requestId) =>
-    formAssistantService.cancelAnalysis(typeof requestId === "string" ? requestId : null)
+  handleTrusted("webScanner:cancel", (_event, requestId) =>
+    webScannerService.cancelScan(typeof requestId === "string" ? requestId : null)
   );
-  handleTrusted("formAssistant:previewAutofill", (_event, id) => formAssistantService.previewAutofill(id));
-  handleTrusted("formAssistant:cancelAutofill", (_event, requestId) =>
-    formAssistantService.cancelAutofill(typeof requestId === "string" ? requestId : null)
-  );
-  handleTrusted("formAssistant:closeBrowser", () => formAssistantService.closeAutofillBrowser());
-  handleTrusted("formAssistant:autofill", (event, id, requestId) => {
-    if (typeof requestId !== "string" || !requestId || requestId.length > 100) {
+  handleTrusted("webScanner:start", (event, url, requestId) => {
+    if (!isValidRequestId(requestId)) {
       throw new Error("Invalid request.");
     }
-    return formAssistantService.autofill(id, {
+    return webScannerService.startScan(url, {
       requestId,
       emit: (payload) => {
         if (!event.sender.isDestroyed()) {
-          event.sender.send("formAssistant:fillProgress", payload);
+          event.sender.send("webScanner:progress", payload);
         }
       },
     });
   });
-  handleTrusted("formAssistant:analyze", (event, url, requestId) => {
-    if (typeof requestId !== "string" || !requestId || requestId.length > 100) {
+}
+
+function registerScannerHandlers(handleTrusted, getMainWindow) {
+  handleTrusted("scanner:getEngineStatus", () => scannerService.getEngineStatus());
+  handleTrusted("scanner:list", () => scannerService.listScans());
+  handleTrusted("scanner:get", (_event, id) => scannerService.getScan(id));
+  handleTrusted("scanner:delete", (_event, id) => scannerService.deleteScan(id));
+  handleTrusted("scanner:export", (_event, id) => scannerService.exportScanReport(id));
+  handleTrusted("scanner:listQuarantine", () => scannerService.listQuarantine());
+  handleTrusted("scanner:pickTargets", (_event, mode) =>
+    scannerService.pickTargets(getMainWindow(), mode === "directory" ? "directory" : "files")
+  );
+  handleTrusted("scanner:cancel", (_event, requestId) =>
+    scannerService.cancelScan(typeof requestId === "string" ? requestId : null)
+  );
+  handleTrusted("scanner:quarantine", (_event, input) => {
+    if (!input || typeof input !== "object" || typeof input.filePath !== "string") {
+      throw new Error("Invalid quarantine request.");
+    }
+    return scannerService.quarantineThreat(input);
+  });
+  handleTrusted("scanner:restoreQuarantine", (_event, id) => scannerService.restoreQuarantine(id));
+  handleTrusted("scanner:deleteQuarantine", (_event, id) => scannerService.deleteQuarantine(id));
+  handleTrusted("scanner:start", (event, paths, requestId) => {
+    if (!isValidRequestId(requestId)) {
       throw new Error("Invalid request.");
     }
-    return formAssistantService.analyze(url, {
+    if (!Array.isArray(paths) || paths.length === 0 || paths.length > 200) {
+      throw new Error("Invalid scan targets.");
+    }
+    if (!paths.every((p) => typeof p === "string" && p.length > 0 && p.length <= 4096)) {
+      throw new Error("Invalid scan targets.");
+    }
+    return scannerService.startScan(paths, {
       requestId,
       emit: (payload) => {
         if (!event.sender.isDestroyed()) {
-          event.sender.send("formAssistant:progress", payload);
+          event.sender.send("scanner:progress", payload);
         }
       },
     });

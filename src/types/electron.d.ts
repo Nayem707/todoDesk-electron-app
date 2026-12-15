@@ -8,16 +8,6 @@ import type {
   AiStreamEvent,
 } from "./ai";
 import type { ClipboardItem } from "./clipboard";
-import type {
-  AutofillProgressEvent,
-  AutofillResponse,
-  FillPlanEntry,
-  FormAnalysis,
-  FormAnalysisProgressEvent,
-  FormAnalysisSummary,
-  FormAnalyzeResult,
-  SemanticField,
-} from "./formAssistant";
 import type { MarkdownDocument } from "./markdown";
 import type {
   AppSettings,
@@ -47,8 +37,25 @@ import type {
   QuizSubmitReason,
   QuizSummary,
 } from "./quiz";
-import type { TraceProgressEvent, TraceResponse } from "./traceroute";
+import type {
+  EngineStatus,
+  ExportReport,
+  PickTargetsResult,
+  QuarantineItem,
+  ScanJob,
+  ScanProgressEvent,
+  ScanStartResult,
+  ScanSummary,
+} from "./scanner";
+import type { TraceProgressEvent, TraceRecord, TraceResponse, TraceSummary } from "./traceroute";
 import type { WebAudit, WebAuditProgressEvent, WebAuditResult, WebAuditSummary } from "./webAudit";
+import type {
+  WebScan,
+  WebScanExport,
+  WebScanProgressEvent,
+  WebScanResult,
+  WebScanSummary,
+} from "./webScanner";
 
 export interface TodoAPI {
   getProjects: () => Promise<IpcResult<Project[]>>;
@@ -124,23 +131,17 @@ export interface AiAPI {
   onStream: (callback: (event: AiStreamEvent) => void) => () => void;
 }
 
-export interface FormAssistantAPI {
-  analyze: (url: string, requestId: string) => Promise<IpcResult<FormAnalyzeResult>>;
+export interface WebScannerAPI {
+  start: (url: string, requestId: string) => Promise<IpcResult<WebScanResult>>;
   cancel: (requestId: string) => Promise<IpcResult<{ cancelled: boolean }>>;
-  getHistory: () => Promise<IpcResult<FormAnalysisSummary[]>>;
-  getAnalysis: (id: string) => Promise<IpcResult<FormAnalysis>>;
-  deleteAnalysis: (id: string) => Promise<IpcResult<{ id: string }>>;
-  updateMapping: (
+  getHistory: () => Promise<IpcResult<WebScanSummary[]>>;
+  getScan: (id: string) => Promise<IpcResult<WebScan>>;
+  deleteScan: (id: string) => Promise<IpcResult<{ id: string }>>;
+  exportReport: (
     id: string,
-    fieldKey: string,
-    mappedField: SemanticField | null
-  ) => Promise<IpcResult<FormAnalysis>>;
-  onProgress: (callback: (event: FormAnalysisProgressEvent) => void) => () => void;
-  previewAutofill: (id: string) => Promise<IpcResult<FillPlanEntry[]>>;
-  autofill: (id: string, requestId: string) => Promise<IpcResult<AutofillResponse>>;
-  cancelAutofill: (requestId: string) => Promise<IpcResult<{ cancelled: boolean }>>;
-  closeBrowser: () => Promise<IpcResult<{ closed: boolean }>>;
-  onFillProgress: (callback: (event: AutofillProgressEvent) => void) => () => void;
+    format: "json" | "csv" | "txt"
+  ) => Promise<IpcResult<WebScanExport>>;
+  onProgress: (callback: (event: WebScanProgressEvent) => void) => () => void;
 }
 
 export interface WebAuditAPI {
@@ -155,6 +156,9 @@ export interface WebAuditAPI {
 export interface TracerouteAPI {
   start: (target: string, requestId: string) => Promise<IpcResult<TraceResponse>>;
   cancel: (requestId: string) => Promise<IpcResult<{ cancelled: boolean }>>;
+  getHistory: () => Promise<IpcResult<TraceSummary[]>>;
+  getTrace: (id: string) => Promise<IpcResult<TraceRecord>>;
+  deleteTrace: (id: string) => Promise<IpcResult<{ id: string }>>;
   onProgress: (callback: (event: TraceProgressEvent) => void) => () => void;
 }
 
@@ -192,6 +196,29 @@ export interface QuizAPI {
   ai: QuizAiAPI;
 }
 
+export interface ScannerAPI {
+  getEngineStatus: () => Promise<IpcResult<EngineStatus>>;
+  pickTargets: (mode: "files" | "directory") => Promise<IpcResult<PickTargetsResult>>;
+  start: (paths: string[], requestId: string) => Promise<IpcResult<ScanStartResult>>;
+  cancel: (requestId: string) => Promise<IpcResult<{ cancelled: boolean }>>;
+  list: () => Promise<IpcResult<ScanSummary[]>>;
+  get: (id: string) => Promise<IpcResult<ScanJob>>;
+  deleteScan: (id: string) => Promise<IpcResult<{ id: string }>>;
+  exportReport: (id: string) => Promise<IpcResult<ExportReport>>;
+  listQuarantine: () => Promise<IpcResult<QuarantineItem[]>>;
+  quarantine: (input: {
+    filePath: string;
+    scanId?: string | null;
+    detections?: unknown[];
+    verdict?: string;
+    severity?: string | null;
+    sha256?: string | null;
+  }) => Promise<IpcResult<QuarantineItem>>;
+  restoreQuarantine: (id: string) => Promise<IpcResult<{ id: string; restoredPath: string }>>;
+  deleteQuarantine: (id: string) => Promise<IpcResult<{ id: string }>>;
+  onProgress: (callback: (event: ScanProgressEvent) => void) => () => void;
+}
+
 export interface WindowAPI {
   minimize: () => void;
   maximize: () => void;
@@ -207,10 +234,11 @@ declare global {
     clipboardAPI: ClipboardAPI;
     markdownAPI: MarkdownAPI;
     aiAPI: AiAPI;
-    formAssistantAPI: FormAssistantAPI;
+    webScannerAPI: WebScannerAPI;
     webAuditAPI: WebAuditAPI;
     tracerouteAPI: TracerouteAPI;
     quizAPI: QuizAPI;
+    scannerAPI: ScannerAPI;
     windowAPI: WindowAPI;
   }
 }

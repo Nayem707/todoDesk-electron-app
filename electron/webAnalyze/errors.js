@@ -11,8 +11,6 @@ export class WebAnalyzeError extends Error {
   }
 }
 
-export { WebAnalyzeError as FormAssistantError, toWebAnalyzeError as toFormAssistantError };
-
 const NET_ERROR_RULES = [
   {
     test: /ERR_CERT_|ERR_SSL_|SSL_|CERT_/i,

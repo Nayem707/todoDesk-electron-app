@@ -20,6 +20,7 @@ export type AppView =
   | "markdown"
   | "assistant"
   | "webAnalyze"
+  | "scanner"
   | "quiz"
   | "settings";
 

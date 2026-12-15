@@ -498,6 +498,114 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    version: 15,
+    name: "create-malware-scanner",
+    up(db) {
+      db.run(`
+        CREATE TABLE IF NOT EXISTS scan_jobs (
+          id TEXT PRIMARY KEY,
+          target_label TEXT NOT NULL,
+          targets_json TEXT NOT NULL DEFAULT '[]',
+          status TEXT NOT NULL
+            CHECK (status IN ('completed', 'failed')),
+          error_code TEXT,
+          error_message TEXT,
+          total_files INTEGER NOT NULL DEFAULT 0,
+          clean_count INTEGER NOT NULL DEFAULT 0,
+          suspicious_count INTEGER NOT NULL DEFAULT 0,
+          threat_count INTEGER NOT NULL DEFAULT 0,
+          report_json TEXT,
+          duration_ms INTEGER,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+      `);
+      db.run(`
+        CREATE INDEX IF NOT EXISTS idx_scan_jobs_created
+          ON scan_jobs(created_at);
+      `);
+      db.run(`
+        CREATE TABLE IF NOT EXISTS quarantine_items (
+          id TEXT PRIMARY KEY,
+          scan_id TEXT,
+          original_path TEXT NOT NULL,
+          stored_name TEXT NOT NULL UNIQUE,
+          sha256 TEXT,
+          size INTEGER,
+          verdict TEXT NOT NULL,
+          severity TEXT,
+          detections_json TEXT NOT NULL DEFAULT '[]',
+          quarantined_at TEXT NOT NULL,
+          FOREIGN KEY (scan_id) REFERENCES scan_jobs(id) ON DELETE SET NULL
+        );
+      `);
+      db.run(`
+        CREATE INDEX IF NOT EXISTS idx_quarantine_items_created
+          ON quarantine_items(quarantined_at);
+      `);
+    },
+  },
+  {
+    version: 16,
+    name: "replace-form-assistant-with-web-scanner",
+    up(db) {
+      // Form Assistant removed; drop its history table. Other modules untouched.
+      db.run("DROP TABLE IF EXISTS form_analyses;");
+      db.run(`
+        CREATE TABLE IF NOT EXISTS web_scans (
+          id TEXT PRIMARY KEY,
+          url TEXT NOT NULL,
+          final_url TEXT,
+          domain TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL
+            CHECK (status IN ('completed', 'failed')),
+          error_code TEXT,
+          error_message TEXT,
+          overall_score INTEGER,
+          critical_count INTEGER NOT NULL DEFAULT 0,
+          high_count INTEGER NOT NULL DEFAULT 0,
+          report_json TEXT,
+          duration_ms INTEGER,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+      `);
+      db.run(`
+        CREATE INDEX IF NOT EXISTS idx_web_scans_created
+          ON web_scans(created_at);
+      `);
+    },
+  },
+  {
+    version: 17,
+    name: "create-traceroute-history",
+    up(db) {
+      db.run(`
+        CREATE TABLE IF NOT EXISTS traceroute_runs (
+          id TEXT PRIMARY KEY,
+          target TEXT NOT NULL,
+          destination TEXT,
+          resolved_ip TEXT,
+          status TEXT NOT NULL
+            CHECK (status IN ('completed', 'failed')),
+          error_code TEXT,
+          error_message TEXT,
+          outcome TEXT,
+          reached INTEGER NOT NULL DEFAULT 0,
+          total_hops INTEGER NOT NULL DEFAULT 0,
+          result_json TEXT,
+          duration_ms INTEGER,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+      `);
+      db.run(`
+        CREATE INDEX IF NOT EXISTS idx_traceroute_runs_created
+          ON traceroute_runs(created_at);
+      `);
+    },
+  },
 ];
 
 /**

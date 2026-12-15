@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import { Loader2, RotateCcw, Route } from "lucide-react";
-import { AnalysisErrorCard } from "../components/AnalysisErrorCard";
+import { History, Loader2, RotateCcw, Route } from "lucide-react";
+import { AnalysisErrorCard, errorTitle } from "../components/AnalysisErrorCard";
+import { AnalysisHistoryList } from "../components/AnalysisHistoryList";
 import { EmptyState } from "../components/EmptyState";
+import { Tabs } from "../components/Tabs";
 import { TraceHopTable } from "../components/TraceHopTable";
 import { TimeoutNote, TraceReport } from "../components/TraceReport";
 import { UrlAnalyzeForm } from "../components/UrlAnalyzeForm";
 import { useTraceroute, type LiveTrace } from "../hooks/useTraceroute";
+
+type Pane = "trace" | "history";
 
 const UNABLE = "Unable to complete traceroute";
 
@@ -27,49 +31,115 @@ const NO_RETRY = new Set(["INVALID_URL", "UNSUPPORTED_URL", "COMMAND_UNAVAILABLE
 
 /** Traceroute tool body; rendered inside the Web Analyze page, which owns the page header. */
 export function TraceroutePage() {
-  const { url, setUrl, running, live, result, error, start, cancel } = useTraceroute();
+  const {
+    url,
+    setUrl,
+    running,
+    live,
+    result,
+    error,
+    history,
+    loadingHistory,
+    start,
+    cancel,
+    openTrace,
+    deleteTrace,
+  } = useTraceroute();
+  const [pane, setPane] = useState<Pane>("trace");
 
   return (
     <div className="space-y-5">
-      <UrlAnalyzeForm
-        inputId="traceroute-target"
-        label="Enter a website or domain"
-        value={url}
-        onChange={setUrl}
-        running={running}
-        onSubmit={() => void start()}
-        onCancel={() => void cancel()}
-        submitLabel="Trace Route"
-        submitIcon={Route}
-        cancelLabel="Cancel Trace"
-        placeholder="example.com"
-        hint="Works with example.com, www.example.com or https://example.com. Only public addresses can be traced."
+      <Tabs
+        items={[
+          { id: "trace", label: "Trace", icon: Route },
+          { id: "history", label: "History", icon: History, count: history.length },
+        ]}
+        value={pane}
+        onChange={setPane}
+        ariaLabel="Traceroute sections"
       />
 
-      {live ? (
-        <TraceRunning live={live} fallbackTarget={url.trim()} />
-      ) : result ? (
-        <TraceReport key={result.startedAt} result={result} />
-      ) : error ? (
-        <AnalysisErrorCard
-          error={error}
-          fallbackTitle={UNABLE}
-          titleOverrides={TRACE_ERROR_TITLES}
-          action={
-            !NO_RETRY.has(error.code) && url.trim() ? (
-              <button
-                type="button"
-                onClick={() => void start()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10"
-              >
-                <RotateCcw size={14} />
-                Try Again
-              </button>
-            ) : undefined
-          }
-        />
+      {pane === "trace" ? (
+        <>
+          <UrlAnalyzeForm
+            inputId="traceroute-target"
+            label="Enter a website or domain"
+            value={url}
+            onChange={setUrl}
+            running={running}
+            onSubmit={() => void start()}
+            onCancel={() => void cancel()}
+            submitLabel="Trace Route"
+            submitIcon={Route}
+            cancelLabel="Cancel Trace"
+            placeholder="example.com"
+            hint="Works with example.com, www.example.com or https://example.com. Only public addresses can be traced."
+          />
+
+          {live ? (
+            <TraceRunning live={live} fallbackTarget={url.trim()} />
+          ) : result ? (
+            <TraceReport key={result.startedAt} result={result} />
+          ) : error ? (
+            <AnalysisErrorCard
+              error={error}
+              fallbackTitle={UNABLE}
+              titleOverrides={TRACE_ERROR_TITLES}
+              action={
+                !NO_RETRY.has(error.code) && url.trim() ? (
+                  <button
+                    type="button"
+                    onClick={() => void start()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10"
+                  >
+                    <RotateCcw size={14} />
+                    Try Again
+                  </button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <EmptyState
+              title="No traceroute results yet."
+              description="Enter a domain or website to inspect its network path."
+            />
+          )}
+        </>
       ) : (
-        <EmptyState title="No traceroute results yet." description="Enter a domain or website to inspect its network path." />
+        <AnalysisHistoryList
+          items={history.map((item) => ({
+            ...item,
+            title: item.destination || item.target,
+            url: item.resolvedIp ? `${item.target} → ${item.resolvedIp}` : item.target,
+          }))}
+          loading={loadingHistory}
+          onOpen={async (item) => {
+            if (await openTrace(item.id)) {
+              setPane("trace");
+            }
+          }}
+          onDelete={(item) => void deleteTrace(item.id)}
+          renderBadge={(item) => (
+            <>
+              <span className="rounded-full bg-black/5 px-2 py-0.5 tabular-nums dark:bg-white/10">
+                {item.totalHops} hops
+              </span>
+              {item.reached ? (
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                  Reached
+                </span>
+              ) : (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                  {item.outcome || "Incomplete"}
+                </span>
+              )}
+            </>
+          )}
+          failedLabel={(item) => errorTitle(item.errorCode, TRACE_ERROR_TITLES) ?? "Failed"}
+          emptyTitle="No traceroute history yet"
+          emptyDescription="Completed traces are saved here so you can reopen them."
+          deleteLabel="Delete traceroute"
+        />
       )}
     </div>
   );
@@ -100,8 +170,8 @@ function TraceRunning({ live, fallbackTarget }: { live: LiveTrace; fallbackTarge
           </h2>
           <p className="mt-0.5 break-all text-sm text-[rgb(var(--muted))]">
             Tracing route to <span className="font-medium text-[rgb(var(--text))]">{target}</span>
-            {live.resolvedIp && <span className="font-mono"> ({live.resolvedIp})</span>}. Analyzing network path. This may take a
-            few seconds.
+            {live.resolvedIp && <span className="font-mono"> ({live.resolvedIp})</span>}. Analyzing network path. This may
+            take a few seconds.
           </p>
         </div>
         <span className="shrink-0 text-xs tabular-nums text-[rgb(var(--muted))]">

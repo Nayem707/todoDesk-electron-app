@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { tracerouteService } from "../services/tracerouteService";
-import type { TraceError, TraceHop, TraceResponse, TraceResult } from "../types/traceroute";
+import type {
+  TraceError,
+  TraceHop,
+  TraceRecord,
+  TraceResponse,
+  TraceResult,
+  TraceSummary,
+} from "../types/traceroute";
 import { getErrorMessage } from "../utils/errors";
 
 export interface LiveTrace {
@@ -22,14 +29,20 @@ interface Inflight extends LiveTrace {
  */
 const session: {
   url: string;
+  traceId: string | null;
   inflight: Inflight | null;
   result: TraceResult | null;
   error: TraceError | null;
-} = { url: "", inflight: null, result: null, error: null };
+} = { url: "", traceId: null, inflight: null, result: null, error: null };
 
 function snapshot(inflight: Inflight | null): LiveTrace | null {
   return inflight
-    ? { destination: inflight.destination, resolvedIp: inflight.resolvedIp, hops: inflight.hops, startedAt: inflight.startedAt }
+    ? {
+        destination: inflight.destination,
+        resolvedIp: inflight.resolvedIp,
+        hops: inflight.hops,
+        startedAt: inflight.startedAt,
+      }
     : null;
 }
 
@@ -38,6 +51,8 @@ export function useTraceroute() {
   const [live, setLive] = useState<LiveTrace | null>(() => snapshot(session.inflight));
   const [result, setResult] = useState<TraceResult | null>(session.result);
   const [error, setError] = useState<TraceError | null>(session.error);
+  const [history, setHistory] = useState<TraceSummary[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
   const mountedRef = useRef(true);
 
   const setUrl = useCallback((value: string) => {
@@ -54,12 +69,35 @@ export function useTraceroute() {
     }
   }, []);
 
+  const refreshHistory = useCallback(async () => {
+    try {
+      const next = await tracerouteService.getHistory();
+      if (mountedRef.current) {
+        setHistory(next);
+      }
+    } catch (loadError) {
+      toast.error(getErrorMessage(loadError, "Could not load traceroute history."));
+    } finally {
+      if (mountedRef.current) {
+        setLoadingHistory(false);
+      }
+    }
+  }, []);
+
   const awaitInflight = useCallback(
     async (inflight: Inflight) => {
       try {
-        finish(await inflight.promise);
+        const response = await inflight.promise;
+        session.traceId = response.trace?.id ?? null;
+        finish({ result: response.result, error: response.error });
+        if (mountedRef.current) {
+          void refreshHistory();
+        }
       } catch (traceError) {
-        finish({ result: null, error: { code: "TRACE_FAILED", message: getErrorMessage(traceError, "The trace failed.") } });
+        finish({
+          result: null,
+          error: { code: "TRACE_FAILED", message: getErrorMessage(traceError, "The trace failed.") },
+        });
       } finally {
         if (session.inflight === inflight) {
           session.inflight = null;
@@ -69,11 +107,12 @@ export function useTraceroute() {
         }
       }
     },
-    [finish]
+    [finish, refreshHistory]
   );
 
   useEffect(() => {
     mountedRef.current = true;
+    void refreshHistory();
     if (session.inflight) {
       void awaitInflight(session.inflight);
     }
@@ -100,7 +139,7 @@ export function useTraceroute() {
       mountedRef.current = false;
       unsubscribe();
     };
-  }, [awaitInflight]);
+  }, [awaitInflight, refreshHistory]);
 
   const start = useCallback(async () => {
     if (session.inflight) {
@@ -121,6 +160,7 @@ export function useTraceroute() {
       promise: tracerouteService.start(target, requestId),
     };
     session.inflight = inflight;
+    session.traceId = null;
     finish({ result: null, error: null });
     setLive(snapshot(inflight));
     await awaitInflight(inflight);
@@ -138,5 +178,67 @@ export function useTraceroute() {
     }
   }, []);
 
-  return { url, setUrl, running: live !== null, live, result, error, start, cancel };
+  const openTrace = useCallback(
+    async (id: string) => {
+      try {
+        const record: TraceRecord = await tracerouteService.getTrace(id);
+        setUrl(record.target);
+        session.traceId = record.id;
+        if (record.status === "completed" && record.result) {
+          finish({
+            result: record.result,
+            error:
+              record.errorCode && record.errorMessage
+                ? { code: record.errorCode, message: record.errorMessage }
+                : null,
+          });
+        } else {
+          finish({
+            result: null,
+            error: {
+              code: record.errorCode ?? "TRACE_FAILED",
+              message: record.errorMessage ?? "The trace failed.",
+            },
+          });
+        }
+        return record;
+      } catch (openError) {
+        toast.error(getErrorMessage(openError, "Could not open this traceroute."));
+        return null;
+      }
+    },
+    [finish, setUrl]
+  );
+
+  const deleteTrace = useCallback(
+    async (id: string) => {
+      try {
+        await tracerouteService.deleteTrace(id);
+        if (session.traceId === id) {
+          session.traceId = null;
+          finish({ result: null, error: null });
+        }
+        await refreshHistory();
+        toast.success("Traceroute deleted");
+      } catch (deleteError) {
+        toast.error(getErrorMessage(deleteError, "Could not delete this traceroute."));
+      }
+    },
+    [finish, refreshHistory]
+  );
+
+  return {
+    url,
+    setUrl,
+    running: live !== null,
+    live,
+    result,
+    error,
+    history,
+    loadingHistory,
+    start,
+    cancel,
+    openTrace,
+    deleteTrace,
+  };
 }

@@ -1,4 +1,4 @@
-import type { TraceProgressEvent } from "../types/traceroute";
+import type { TraceProgressEvent, TraceRecord, TraceResponse, TraceSummary } from "../types/traceroute";
 import { unwrap } from "../utils/errors";
 
 function api() {
@@ -9,7 +9,11 @@ function api() {
 }
 
 export const tracerouteService = {
-  start: (target: string, requestId: string) => unwrap(api().start(target, requestId)),
+  start: (target: string, requestId: string): Promise<TraceResponse> =>
+    unwrap(api().start(target, requestId)),
   cancel: (requestId: string) => unwrap(api().cancel(requestId)),
+  getHistory: (): Promise<TraceSummary[]> => unwrap(api().getHistory()),
+  getTrace: (id: string): Promise<TraceRecord> => unwrap(api().getTrace(id)),
+  deleteTrace: (id: string) => unwrap(api().deleteTrace(id)),
   onProgress: (callback: (event: TraceProgressEvent) => void) => api().onProgress(callback),
 };
