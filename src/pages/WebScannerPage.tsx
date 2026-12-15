@@ -6,7 +6,7 @@ import { AnalysisProgress } from "../components/AnalysisProgress";
 import { EmptyState } from "../components/EmptyState";
 import { Tabs } from "../components/Tabs";
 import { UrlAnalyzeForm } from "../components/UrlAnalyzeForm";
-import { useWebScanner } from "../hooks/useWebScanner";
+import { getWebScannerPane, setWebScannerPane, useWebScanner } from "../hooks/useWebScanner";
 import type { WebScanFinding, WebScanSeverity, WebScanStep } from "../types/webScanner";
 import { cn } from "../utils/cn";
 
@@ -81,7 +81,13 @@ export function WebScannerPage() {
     deleteScan,
     exportReport,
   } = useWebScanner();
-  const [pane, setPane] = useState<Pane>("scan");
+  const [pane, setPaneState] = useState<Pane>(() =>
+    getWebScannerPane() === "history" ? "history" : "scan"
+  );
+  const setPane = (next: Pane) => {
+    setPaneState(next);
+    setWebScannerPane(next);
+  };
 
   const grouped = useMemo(() => {
     const findings = scan?.report?.findings ?? [];

@@ -1,6 +1,7 @@
+import { patchAppSession } from "../session/sessionClient";
 import type { TodoListFilter, TodoNavState } from "../types/todo";
 
-/** Remembered across sidebar switches so returning to Todo restores context. */
+/** Remembered across sidebar switches and app restarts. */
 export const todoNav: TodoNavState = {
   screen: "projects",
   projectId: null,
@@ -10,8 +11,17 @@ export const todoNav: TodoNavState = {
 
 export function setTodoNav(patch: Partial<TodoNavState>) {
   Object.assign(todoNav, patch);
+  patchAppSession({
+    todo: {
+      screen: todoNav.screen,
+      projectId: todoNav.projectId,
+      listId: todoNav.listId,
+      filter: todoNav.filter,
+    },
+  });
 }
 
 export function setTodoFilter(filter: TodoListFilter) {
   todoNav.filter = filter;
+  patchAppSession({ todo: { filter } });
 }

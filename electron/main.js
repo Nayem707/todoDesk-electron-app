@@ -5,6 +5,7 @@ import { initDatabase, closeDatabase } from "./database/connection.js";
 import { registerIpcHandlers } from "./ipc/register.js";
 import { startClipboardWatcher, stopClipboardWatcher } from "./clipboardWatcher.js";
 import { loadWindowState, saveWindowState } from "./windowState.js";
+import { flushSession, loadSession } from "./sessionStore.js";
 import { shutdown as shutdownWebAudit } from "./webAudit/webAuditService.js";
 import { shutdown as shutdownTraceroute } from "./traceroute/tracerouteService.js";
 import { shutdown as shutdownQuiz } from "./quiz/quizService.js";
@@ -108,6 +109,7 @@ if (!gotLock) {
   app.whenReady().then(async () => {
     try {
       await initDatabase();
+      loadSession();
       registerIpcHandlers(getMainWindow);
       startClipboardWatcher(() => {
         getMainWindow()?.webContents.send("clipboard:changed");
@@ -139,6 +141,7 @@ app.on("before-quit", () => {
   shutdownQuiz();
   shutdownScanner();
   shutdownWebScanner();
+  flushSession();
   if (mainWindow) {
     saveWindowState(mainWindow);
   }

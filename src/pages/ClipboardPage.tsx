@@ -4,6 +4,7 @@ import { ClipboardItemCard } from "../components/ClipboardItemCard";
 import { EmptyState } from "../components/EmptyState";
 import { SearchBar } from "../components/SearchBar";
 import { queryClipboardItems } from "../services/clipboardService";
+import { patchAppSession } from "../session/sessionClient";
 import { useClipboard } from "../store/ClipboardProvider";
 import type { ClipboardFilter, ClipboardSort } from "../types/clipboard";
 
@@ -18,11 +19,54 @@ const SORT_LABELS: Record<ClipboardSort, string> = {
   copyCountAsc: "least used first",
 };
 
+const clipboardUi = {
+  search: "",
+  filter: "all" as ClipboardFilter,
+  sort: "lastCopiedDesc" as ClipboardSort,
+};
+
+export function restoreClipboardSession(input?: {
+  search?: string;
+  filter?: string;
+  sort?: string;
+} | null) {
+  if (typeof input?.search === "string") {
+    clipboardUi.search = input.search;
+  }
+  if (input?.filter === "all" || input?.filter === "pinned") {
+    clipboardUi.filter = input.filter;
+  }
+  if (
+    input?.sort === "lastCopiedDesc" ||
+    input?.sort === "lastCopiedAsc" ||
+    input?.sort === "copyCountDesc" ||
+    input?.sort === "copyCountAsc"
+  ) {
+    clipboardUi.sort = input.sort;
+  }
+}
+
 export function ClipboardPage({ searchRef }: ClipboardPageProps) {
   const { items, loading, copyAgain, deleteItem, togglePin } = useClipboard();
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<ClipboardFilter>("all");
-  const [sort, setSort] = useState<ClipboardSort>("lastCopiedDesc");
+  const [search, setSearchState] = useState(clipboardUi.search);
+  const [filter, setFilterState] = useState<ClipboardFilter>(clipboardUi.filter);
+  const [sort, setSortState] = useState<ClipboardSort>(clipboardUi.sort);
+
+  const setSearch = (value: string) => {
+    clipboardUi.search = value;
+    setSearchState(value);
+    patchAppSession({ clipboard: { ...clipboardUi, search: value } });
+  };
+  const setFilter = (value: ClipboardFilter) => {
+    clipboardUi.filter = value;
+    setFilterState(value);
+    patchAppSession({ clipboard: { ...clipboardUi, filter: value } });
+  };
+  const setSort = (value: ClipboardSort) => {
+    clipboardUi.sort = value;
+    setSortState(value);
+    patchAppSession({ clipboard: { ...clipboardUi, sort: value } });
+  };
 
   const visible = useMemo(
     () => queryClipboardItems(items, { search, filter, sort }),

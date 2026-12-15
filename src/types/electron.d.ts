@@ -49,6 +49,7 @@ import type {
 } from "./scanner";
 import type { TraceProgressEvent, TraceRecord, TraceResponse, TraceSummary } from "./traceroute";
 import type { WebAudit, WebAuditProgressEvent, WebAuditResult, WebAuditSummary } from "./webAudit";
+import type { AppSession, SessionPatch } from "./session";
 import type {
   WebScan,
   WebScanExport,
@@ -90,6 +91,11 @@ export interface TodoAPI {
 export interface SettingsAPI {
   getSettings: () => Promise<IpcResult<AppSettings>>;
   updateSettings: (patch: Partial<AppSettings>) => Promise<IpcResult<AppSettings>>;
+}
+
+export interface SessionAPI {
+  get: () => Promise<IpcResult<AppSession>>;
+  patch: (patch: SessionPatch) => Promise<IpcResult<AppSession>>;
 }
 
 export interface ClipboardAPI {
@@ -231,6 +237,7 @@ declare global {
   interface Window {
     todoAPI: TodoAPI;
     settingsAPI: SettingsAPI;
+    sessionAPI: SessionAPI;
     clipboardAPI: ClipboardAPI;
     markdownAPI: MarkdownAPI;
     aiAPI: AiAPI;

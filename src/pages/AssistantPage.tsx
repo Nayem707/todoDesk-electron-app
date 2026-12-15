@@ -16,6 +16,7 @@ import {
 import { EmptyState } from "../components/EmptyState";
 import { ChatMarkdown } from "../components/ChatMarkdown";
 import { aiService } from "../services/aiService";
+import { patchAppSession } from "../session/sessionClient";
 import type {
   AiConversation,
   AiImagePayload,
@@ -39,6 +40,15 @@ const ACCEPTED_IMAGE_TYPES = [
 
 /** In-memory draft so navigating away/back restores instantly without a flash. */
 let cachedDraft: string | null = null;
+/** Restored conversation; cleared if missing after load. */
+let preferredConversationId: string | null = null;
+
+export function restoreAssistantSession(input?: { conversationId?: string | null } | null) {
+  preferredConversationId =
+    input?.conversationId === null || typeof input?.conversationId === "string"
+      ? input.conversationId
+      : preferredConversationId;
+}
 
 type PendingImage = {
   name: string;
@@ -49,7 +59,12 @@ type PendingImage = {
 
 export function AssistantPage() {
   const [conversations, setConversations] = useState<AiConversation[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveIdState] = useState<string | null>(null);
+  const setActiveId = (id: string | null) => {
+    preferredConversationId = id;
+    setActiveIdState(id);
+    patchAppSession({ assistant: { conversationId: id } });
+  };
   const [messages, setMessages] = useState<AiMessage[]>([]);
   const [draft, setDraft] = useState(() => cachedDraft ?? "");
   const [sending, setSending] = useState(false);
@@ -360,8 +375,16 @@ export function AssistantPage() {
 
       await refreshStatus();
       const list = await refreshConversations();
-      if (list[0]) {
+      const preferred =
+        preferredConversationId &&
+        list.find((item) => item.id === preferredConversationId);
+      if (preferred) {
+        await openConversation(preferred.id);
+      } else if (list[0]) {
+        preferredConversationId = null;
         await openConversation(list[0].id);
+      } else {
+        preferredConversationId = null;
       }
     })();
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { patchAppSession } from "../session/sessionClient";
 import { webScannerService } from "../services/webScannerService";
 import type {
   WebScan,
@@ -12,9 +13,28 @@ import { getErrorMessage } from "../utils/errors";
 
 const session: {
   url: string;
+  pane: string;
   scanId: string | null;
   inflight: { requestId: string; step: WebScanStep | null; promise: Promise<WebScanResult> } | null;
-} = { url: "", scanId: null, inflight: null };
+} = { url: "", pane: "scan", scanId: null, inflight: null };
+
+export function restoreWebScannerSession(input?: { url?: string; pane?: string } | null) {
+  if (typeof input?.url === "string") {
+    session.url = input.url;
+  }
+  if (input?.pane === "scan" || input?.pane === "history") {
+    session.pane = input.pane;
+  }
+}
+
+export function getWebScannerPane() {
+  return session.pane;
+}
+
+export function setWebScannerPane(pane: string) {
+  session.pane = pane;
+  patchAppSession({ webScanner: { pane, url: session.url } });
+}
 
 export function useWebScanner() {
   const [url, setUrlState] = useState(session.url);
@@ -29,6 +49,7 @@ export function useWebScanner() {
   const setUrl = useCallback((value: string) => {
     session.url = value;
     setUrlState(value);
+    patchAppSession({ webScanner: { url: value, pane: session.pane } });
   }, []);
 
   const refreshHistory = useCallback(async () => {

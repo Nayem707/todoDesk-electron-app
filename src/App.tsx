@@ -1,4 +1,12 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast, Toaster } from "sonner";
 import { AppShell } from "./layouts/AppShell";
 import { todoNav } from "./store/todoNav";
@@ -8,6 +16,14 @@ import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { SettingsProvider, useSettings } from "./store/SettingsProvider";
 import { ClipboardProvider } from "./store/ClipboardProvider";
 import { TodoProvider, useTodos } from "./store/TodoProvider";
+import { applyTodoSession } from "./session/applySession";
+import {
+  enableSessionPersistence,
+  isValidView,
+  loadAppSession,
+  patchAppSession,
+  patchScroll,
+} from "./session/sessionClient";
 import type { AppView, Todo, TodoInput } from "./types/todo";
 
 const TodoPage = lazy(() =>
@@ -46,11 +62,121 @@ function PageFallback() {
 function AppFrame() {
   const { resolvedTheme, settings } = useSettings();
   const { createTodo, updateTodo, deleteTodo } = useTodos();
-  const [view, setView] = useState<AppView>("todo");
+  const [view, setViewState] = useState<AppView>("todo");
+  const [sessionReady, setSessionReady] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Todo | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Todo | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingScrollRef = useRef(0);
+
+  const setView = useCallback((next: AppView) => {
+    setViewState(next);
+    patchAppSession({ view: next });
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const session = await loadAppSession();
+        if (cancelled) {
+          return;
+        }
+        applyTodoSession(session);
+        const [
+          { restoreClipboardSession },
+          { restoreMarkdownSession },
+          { restoreAssistantSession },
+          { restoreWebAnalyzeTool },
+          { restoreWebScannerSession },
+          { restoreWebAuditSession },
+          { restoreTracerouteSession },
+          { restoreMalwareScannerSession },
+          { restoreQuizSession },
+        ] = await Promise.all([
+          import("./pages/ClipboardPage"),
+          import("./pages/MarkdownPage"),
+          import("./pages/AssistantPage"),
+          import("./pages/WebAnalyzePage"),
+          import("./hooks/useWebScanner"),
+          import("./hooks/useWebAudit"),
+          import("./hooks/useTraceroute"),
+          import("./hooks/useScanner"),
+          import("./pages/QuizPage"),
+        ]);
+        restoreClipboardSession(session.clipboard);
+        restoreMarkdownSession(session.markdown);
+        restoreAssistantSession(session.assistant);
+        restoreWebAnalyzeTool(session.webAnalyze?.tool);
+        restoreWebScannerSession(session.webScanner);
+        restoreWebAuditSession(session.webAudit);
+        restoreTracerouteSession(session.traceroute);
+        restoreMalwareScannerSession(session.scanner);
+        restoreQuizSession(session.quiz);
+
+        const nextView = isValidView(session.view) ? session.view : "todo";
+        setViewState(nextView);
+        pendingScrollRef.current = Math.max(0, session.scroll?.[nextView] ?? 0);
+        enableSessionPersistence();
+        setSessionReady(true);
+      } catch (error) {
+        console.error("[session] restore failed", error);
+        if (!cancelled) {
+          enableSessionPersistence();
+          setSessionReady(true);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!sessionReady) {
+      return;
+    }
+    const el = mainRef.current;
+    if (!el) {
+      return;
+    }
+    const top = pendingScrollRef.current;
+    if (top <= 0) {
+      return;
+    }
+    const apply = () => {
+      if (mainRef.current) {
+        mainRef.current.scrollTop = top;
+      }
+    };
+    requestAnimationFrame(() => requestAnimationFrame(apply));
+  }, [sessionReady, view]);
+
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el || !sessionReady) {
+      return;
+    }
+    const onScroll = () => {
+      if (scrollTimerRef.current) {
+        clearTimeout(scrollTimerRef.current);
+      }
+      scrollTimerRef.current = setTimeout(() => {
+        scrollTimerRef.current = null;
+        patchScroll(view, el.scrollTop);
+      }, 150);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      if (scrollTimerRef.current) {
+        clearTimeout(scrollTimerRef.current);
+      }
+    };
+  }, [sessionReady, view]);
 
   const openCreate = useCallback(() => {
     if (todoNav.screen !== "list" || !todoNav.listId) {
@@ -122,9 +248,13 @@ function AppFrame() {
     );
   }, [openCreate, openEdit, requestDelete, view]);
 
+  if (!sessionReady) {
+    return <PageFallback />;
+  }
+
   return (
     <>
-      <AppShell view={view} onViewChange={setView}>
+      <AppShell view={view} onViewChange={setView} mainRef={mainRef}>
         <Suspense fallback={<PageFallback />}>{page}</Suspense>
       </AppShell>
       <TodoModal

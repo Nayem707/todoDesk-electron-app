@@ -1,11 +1,13 @@
 import { useState, type ComponentType } from "react";
 import { Gauge, Route, Shield, type LucideIcon } from "lucide-react";
+import { patchAppSession } from "../session/sessionClient";
+import type { WebAnalyzeToolId } from "../types/session";
 import { cn } from "../utils/cn";
 import { TraceroutePage } from "./TraceroutePage";
 import { WebAuditPage } from "./WebAuditPage";
 import { WebScannerPage } from "./WebScannerPage";
 
-type WebAnalyzeTool = "webScanner" | "webAudit" | "traceroute";
+type WebAnalyzeTool = WebAnalyzeToolId;
 
 /** Adding a Web Analyze tool only needs an entry here. */
 const TOOLS: {
@@ -38,8 +40,14 @@ const TOOLS: {
   },
 ];
 
-/** Remembered across navigation so returning to Web Analyze reopens the last tool. */
+/** Remembered across navigation / app restarts so returning to Web Analyze reopens the last tool. */
 let lastTool: WebAnalyzeTool = "webScanner";
+
+export function restoreWebAnalyzeTool(tool?: string | null) {
+  if (tool === "webScanner" || tool === "webAudit" || tool === "traceroute") {
+    lastTool = tool;
+  }
+}
 
 export function WebAnalyzePage() {
   const [tool, setToolState] = useState<WebAnalyzeTool>(lastTool);
@@ -49,6 +57,7 @@ export function WebAnalyzePage() {
   const setTool = (next: WebAnalyzeTool) => {
     lastTool = next;
     setToolState(next);
+    patchAppSession({ webAnalyze: { tool: next } });
   };
 
   return (

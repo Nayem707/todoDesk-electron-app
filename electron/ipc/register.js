@@ -10,6 +10,7 @@ import * as tracerouteService from "../traceroute/tracerouteService.js";
 import * as quizService from "../quiz/quizService.js";
 import * as scannerService from "../scanner/scannerService.js";
 import * as webScannerService from "../webScanner/webScannerService.js";
+import { getSession, patchSession } from "../sessionStore.js";
 import { writeClipboardInternal } from "../clipboardWatcher.js";
 
 function handle(channel, handler) {
@@ -78,6 +79,9 @@ export function registerIpcHandlers(getMainWindow) {
 
   handle("settings:get", () => settingsRepository.getSettings());
   handle("settings:update", (patch) => settingsRepository.updateSettings(patch));
+
+  handle("session:get", () => getSession());
+  handle("session:patch", (patch) => patchSession(patch));
 
   handle("clipboard:getAll", () => clipboardRepository.getAllClipboardItems());
   handle("clipboard:copyAgain", (id) => {

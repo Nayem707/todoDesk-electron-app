@@ -7,7 +7,7 @@ import { AuditReport, scoreTone } from "../components/AuditReport";
 import { EmptyState } from "../components/EmptyState";
 import { Tabs } from "../components/Tabs";
 import { UrlAnalyzeForm } from "../components/UrlAnalyzeForm";
-import { useWebAudit } from "../hooks/useWebAudit";
+import { getWebAuditPane, setWebAuditPane, useWebAudit } from "../hooks/useWebAudit";
 import type { WebAuditStep } from "../types/webAudit";
 import { cn } from "../utils/cn";
 
@@ -33,7 +33,13 @@ const AUDIT_ERROR_TITLES: Record<string, string> = {
 export function WebAuditPage() {
   const { url, setUrl, running, step, audit, error, history, loadingHistory, start, cancel, openAudit, deleteAudit } =
     useWebAudit();
-  const [pane, setPane] = useState<Pane>("audit");
+  const [pane, setPaneState] = useState<Pane>(() =>
+    getWebAuditPane() === "auditHistory" ? "auditHistory" : "audit"
+  );
+  const setPane = (next: Pane) => {
+    setPaneState(next);
+    setWebAuditPane(next);
+  };
 
   return (
     <div className="space-y-5">

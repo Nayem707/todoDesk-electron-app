@@ -14,7 +14,7 @@ import { AnalysisErrorCard, errorTitle } from "../components/AnalysisErrorCard";
 import { AnalysisHistoryList } from "../components/AnalysisHistoryList";
 import { EmptyState } from "../components/EmptyState";
 import { Tabs } from "../components/Tabs";
-import { useScanner } from "../hooks/useScanner";
+import { getMalwareScannerPane, setMalwareScannerPane, useScanner } from "../hooks/useScanner";
 import type { ScanFileResult, ScanStep } from "../types/scanner";
 import { cn } from "../utils/cn";
 
@@ -116,7 +116,14 @@ export function ScannerPage() {
     restoreItem,
     deleteQuarantineItem,
   } = useScanner();
-  const [pane, setPane] = useState<Pane>("scan");
+  const [pane, setPaneState] = useState<Pane>(() => {
+    const saved = getMalwareScannerPane();
+    return saved === "history" || saved === "quarantine" ? saved : "scan";
+  });
+  const setPane = (next: Pane) => {
+    setPaneState(next);
+    setMalwareScannerPane(next);
+  };
 
   const flagged = useMemo(
     () => scan?.report?.results.filter((file) => file.verdict !== "clean") ?? [],

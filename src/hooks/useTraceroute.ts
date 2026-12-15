@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { patchAppSession } from "../session/sessionClient";
 import { tracerouteService } from "../services/tracerouteService";
 import type {
   TraceError,
@@ -29,11 +30,30 @@ interface Inflight extends LiveTrace {
  */
 const session: {
   url: string;
+  pane: string;
   traceId: string | null;
   inflight: Inflight | null;
   result: TraceResult | null;
   error: TraceError | null;
-} = { url: "", traceId: null, inflight: null, result: null, error: null };
+} = { url: "", pane: "trace", traceId: null, inflight: null, result: null, error: null };
+
+export function restoreTracerouteSession(input?: { url?: string; pane?: string } | null) {
+  if (typeof input?.url === "string") {
+    session.url = input.url;
+  }
+  if (input?.pane === "trace" || input?.pane === "history") {
+    session.pane = input.pane;
+  }
+}
+
+export function getTraceroutePane() {
+  return session.pane;
+}
+
+export function setTraceroutePane(pane: string) {
+  session.pane = pane;
+  patchAppSession({ traceroute: { pane, url: session.url } });
+}
 
 function snapshot(inflight: Inflight | null): LiveTrace | null {
   return inflight
@@ -58,6 +78,7 @@ export function useTraceroute() {
   const setUrl = useCallback((value: string) => {
     session.url = value;
     setUrlState(value);
+    patchAppSession({ traceroute: { url: value, pane: session.pane } });
   }, []);
 
   const finish = useCallback((next: { result: TraceResult | null; error: TraceError | null }) => {

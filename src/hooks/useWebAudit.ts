@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { patchAppSession } from "../session/sessionClient";
 import { webAuditService } from "../services/webAuditService";
 import type { WebAudit, WebAuditError, WebAuditResult, WebAuditStep, WebAuditSummary } from "../types/webAudit";
 import { getErrorMessage } from "../utils/errors";
@@ -10,9 +11,28 @@ import { getErrorMessage } from "../utils/errors";
  */
 const session: {
   url: string;
+  pane: string;
   auditId: string | null;
   inflight: { requestId: string; step: WebAuditStep | null; promise: Promise<WebAuditResult> } | null;
-} = { url: "", auditId: null, inflight: null };
+} = { url: "", pane: "audit", auditId: null, inflight: null };
+
+export function restoreWebAuditSession(input?: { url?: string; pane?: string } | null) {
+  if (typeof input?.url === "string") {
+    session.url = input.url;
+  }
+  if (input?.pane === "audit" || input?.pane === "auditHistory") {
+    session.pane = input.pane;
+  }
+}
+
+export function getWebAuditPane() {
+  return session.pane;
+}
+
+export function setWebAuditPane(pane: string) {
+  session.pane = pane;
+  patchAppSession({ webAudit: { pane, url: session.url } });
+}
 
 export function useWebAudit() {
   const [url, setUrlState] = useState(session.url);
@@ -27,6 +47,7 @@ export function useWebAudit() {
   const setUrl = useCallback((value: string) => {
     session.url = value;
     setUrlState(value);
+    patchAppSession({ webAudit: { url: value, pane: session.pane } });
   }, []);
 
   const refreshHistory = useCallback(async () => {

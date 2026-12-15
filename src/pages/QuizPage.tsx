@@ -5,6 +5,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Tabs } from "../components/Tabs";
 import { useQuizGenerator } from "../hooks/quiz/useQuizGenerator";
 import { quizService } from "../services/quizService";
+import { patchAppSession } from "../session/sessionClient";
 import type { QuizAttempt, QuizConfigInput } from "../types/quiz";
 import { getErrorMessage } from "../utils/errors";
 import { CreateQuiz } from "./quiz/CreateQuiz";
@@ -19,6 +20,19 @@ type TabView = Extract<QuizView, "dashboard" | "create" | "history" | "settings"
 
 /** Remembered across navigation so returning to Quiz reopens the same screen. */
 const nav: { view: QuizView; attemptId: string | null } = { view: "dashboard", attemptId: null };
+
+const TAB_VIEWS: TabView[] = ["dashboard", "create", "history", "settings"];
+
+export function restoreQuizSession(input?: { view?: string } | null) {
+  if (input?.view && (TAB_VIEWS as string[]).includes(input.view)) {
+    nav.view = input.view as TabView;
+    nav.attemptId = null;
+  } else if (input?.view === "session" || input?.view === "result") {
+    // Mid-quiz / result ids may be stale after days; land on a safe tab.
+    nav.view = input.view === "result" ? "history" : "dashboard";
+    nav.attemptId = null;
+  }
+}
 
 function configFromAttempt(attempt: QuizAttempt): QuizConfigInput {
   return {
@@ -45,6 +59,10 @@ export function QuizPage() {
     nav.attemptId = id;
     setView(next);
     setAttemptId(id);
+    // Persist only stable tabs; live session/result resume from dashboard/history.
+    const persistView =
+      next === "session" ? "dashboard" : next === "result" ? "history" : next;
+    patchAppSession({ quiz: { view: persistView } });
   }, []);
 
   const startQuiz = useCallback(

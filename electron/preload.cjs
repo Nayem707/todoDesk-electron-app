@@ -33,6 +33,11 @@ contextBridge.exposeInMainWorld("settingsAPI", {
   updateSettings: (patch) => invoke("settings:update", patch),
 });
 
+contextBridge.exposeInMainWorld("sessionAPI", {
+  get: () => invoke("session:get"),
+  patch: (patch) => invoke("session:patch", patch),
+});
+
 contextBridge.exposeInMainWorld("clipboardAPI", {
   getItems: () => invoke("clipboard:getAll"),
   copyAgain: (id) => invoke("clipboard:copyAgain", id),

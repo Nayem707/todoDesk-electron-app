@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { patchAppSession } from "../session/sessionClient";
 import { scannerService } from "../services/scannerService";
 import type {
   EngineStatus,
@@ -15,6 +16,7 @@ import { getErrorMessage } from "../utils/errors";
 
 const session: {
   paths: string[];
+  pane: string;
   scanId: string | null;
   inflight: {
     requestId: string;
@@ -22,7 +24,22 @@ const session: {
     progress: ScanProgressEvent | null;
     promise: Promise<ScanStartResult>;
   } | null;
-} = { paths: [], scanId: null, inflight: null };
+} = { paths: [], pane: "scan", scanId: null, inflight: null };
+
+export function restoreMalwareScannerSession(input?: { pane?: string } | null) {
+  if (input?.pane === "scan" || input?.pane === "history" || input?.pane === "quarantine") {
+    session.pane = input.pane;
+  }
+}
+
+export function getMalwareScannerPane() {
+  return session.pane;
+}
+
+export function setMalwareScannerPane(pane: string) {
+  session.pane = pane;
+  patchAppSession({ scanner: { pane } });
+}
 
 export function useScanner() {
   const [paths, setPathsState] = useState<string[]>(session.paths);

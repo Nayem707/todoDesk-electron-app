@@ -385,7 +385,7 @@ The file name is `tododesk.sqlite` inside Electron’s user-data folder:
 | macOS   | `~/Library/Application Support/TodoDesk/tododesk.sqlite`  |
 | Linux   | `~/.config/TodoDesk/tododesk.sqlite`                      |
 
-Window size and position are stored next to it in `window-state.json`.
+Window size and position are stored next to it in `window-state.json`. Last UI session (active view, navigation context, filters, drafts, scroll) is stored in `app-session.json` in the same folder and restored on startup.
 
 ### Todo fields
 

@@ -7,7 +7,7 @@ import { Tabs } from "../components/Tabs";
 import { TraceHopTable } from "../components/TraceHopTable";
 import { TimeoutNote, TraceReport } from "../components/TraceReport";
 import { UrlAnalyzeForm } from "../components/UrlAnalyzeForm";
-import { useTraceroute, type LiveTrace } from "../hooks/useTraceroute";
+import { getTraceroutePane, setTraceroutePane, useTraceroute, type LiveTrace } from "../hooks/useTraceroute";
 
 type Pane = "trace" | "history";
 
@@ -45,7 +45,13 @@ export function TraceroutePage() {
     openTrace,
     deleteTrace,
   } = useTraceroute();
-  const [pane, setPane] = useState<Pane>("trace");
+  const [pane, setPaneState] = useState<Pane>(() =>
+    getTraceroutePane() === "history" ? "history" : "trace"
+  );
+  const setPane = (next: Pane) => {
+    setPaneState(next);
+    setTraceroutePane(next);
+  };
 
   return (
     <div className="space-y-5">
