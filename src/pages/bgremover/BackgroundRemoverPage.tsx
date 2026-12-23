@@ -12,8 +12,8 @@ import { AnalysisErrorCard } from "../../components/AnalysisErrorCard";
 import { AnalysisProgress } from "../../components/AnalysisProgress";
 import { EmptyState } from "../../components/EmptyState";
 import { Tabs } from "../../components/Tabs";
-import { useBackgroundRemover } from "../../hooks/useBackgroundRemover";
-import type { BgRemoveBackground, BgRemoveFormat, BgRemovePreviewMode } from "../../types/bgRemove";
+import { useBackgroundRemover } from "./hooks/useBackgroundRemover";
+import type { BgRemoveBackground, BgRemoveFormat, BgRemovePreviewMode } from "./types/bgRemove";
 import { cn } from "../../utils/cn";
 
 const PROCESS_STEPS = [

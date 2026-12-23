@@ -10,7 +10,7 @@ import {
 import { toast, Toaster } from "sonner";
 import { AppShell } from "./layouts/AppShell";
 import { todoNav } from "./store/todoNav";
-import { TodoModal } from "./components/TodoModal";
+import { TodoModal } from "./pages/todo/components/TodoModal";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { SettingsProvider, useSettings } from "./store/SettingsProvider";
@@ -24,7 +24,8 @@ import {
   patchAppSession,
   patchScroll,
 } from "./session/sessionClient";
-import type { AppView, Todo, TodoInput } from "./types/todo";
+import type { AppView } from "./types/app";
+import type { Todo, TodoInput } from "./pages/todo/types/todo";
 
 const TodoPage = lazy(() =>
   import("./pages/todo/TodoPage").then((module) => ({ default: module.TodoPage }))
@@ -108,13 +109,13 @@ function AppFrame() {
           import("./pages/markdown/MarkdownPage"),
           import("./pages/assistant/AssistantPage"),
           import("./pages/webanalize/analize/WebAnalyzePage"),
-          import("./hooks/useWebScanner"),
-          import("./hooks/useWebAudit"),
-          import("./hooks/useTraceroute"),
-          import("./hooks/useScanner"),
+          import("./pages/webanalize/scanner/hooks/useWebScanner"),
+          import("./pages/webanalize/audit/hooks/useWebAudit"),
+          import("./pages/webanalize/traceroute/hooks/useTraceroute"),
+          import("./pages/scanner/hooks/useScanner"),
           import("./pages/quiz/QuizPage"),
-          import("./hooks/useBackgroundRemover"),
-          import("./hooks/useSeoToolkit"),
+          import("./pages/bgremover/hooks/useBackgroundRemover"),
+          import("./pages/webanalize/seotoolkit/hooks/useSeoToolkit"),
         ]);
         restoreClipboardSession(session.clipboard);
         restoreMarkdownSession(session.markdown);

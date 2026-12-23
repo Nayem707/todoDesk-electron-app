@@ -14,8 +14,8 @@ import {
   X,
 } from "lucide-react";
 import { EmptyState } from "../../components/EmptyState";
-import { ChatMarkdown } from "../../components/ChatMarkdown";
-import { aiService } from "../../services/aiService";
+import { ChatMarkdown } from "./components/ChatMarkdown";
+import { aiService } from "./services/aiService";
 import { patchAppSession } from "../../session/sessionClient";
 import type {
   AiConversation,
@@ -24,7 +24,7 @@ import type {
   AiSendResult,
   AiStatus,
   AiStreamEvent,
-} from "../../types/ai";
+} from "./types/ai";
 import { cn } from "../../utils/cn";
 import { formatDateTime } from "../../utils/dates";
 import { getErrorMessage } from "../../utils/errors";

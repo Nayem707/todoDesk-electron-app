@@ -1,4 +1,4 @@
-import type { ClipboardFilter, ClipboardItem, ClipboardSort } from "../types/clipboard";
+import type { ClipboardFilter, ClipboardItem, ClipboardSort } from "../pages/clipboard/types/clipboard";
 import { unwrap } from "../utils/errors";
 
 function api() {

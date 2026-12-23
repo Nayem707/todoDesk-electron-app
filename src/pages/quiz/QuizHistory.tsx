@@ -3,12 +3,12 @@ import { TimerOff, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { EmptyState } from "../../components/EmptyState";
 import { SearchBar } from "../../components/SearchBar";
-import { CARD } from "../../components/quiz/styles";
-import { useQuizLibrary } from "../../hooks/quiz/useQuizLibrary";
-import type { QuizDifficulty, QuizHistoryItem } from "../../types/quiz";
+import { CARD } from "./constants/styles";
+import { useQuizLibrary } from "./hooks/useQuizLibrary";
+import type { QuizDifficulty, QuizHistoryItem } from "./types/quiz";
 import { cn } from "../../utils/cn";
 import { formatDateTime } from "../../utils/dates";
-import { DIFFICULTY_LABEL, accuracyTone, formatElapsed } from "../../utils/quizFormat";
+import { DIFFICULTY_LABEL, accuracyTone, formatElapsed } from "./utils/quizFormat";
 
 type DateFilter = "all" | "today" | "week" | "month";
 type ScoreFilter = "all" | "high" | "mid" | "low";

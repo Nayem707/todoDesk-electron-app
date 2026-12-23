@@ -1,5 +1,5 @@
 import type { WebScan, WebScanExport, WebScanResult, WebScanSummary } from "../types/webScanner";
-import { unwrap } from "../utils/errors";
+import { unwrap } from "../../../../utils/errors";
 
 function api() {
   if (!window.webScannerAPI) {

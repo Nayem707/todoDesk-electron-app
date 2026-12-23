@@ -4,10 +4,10 @@ import { AnalysisErrorCard, errorTitle } from "../../../components/AnalysisError
 import { AnalysisHistoryList } from "../../../components/AnalysisHistoryList";
 import { EmptyState } from "../../../components/EmptyState";
 import { Tabs } from "../../../components/Tabs";
-import { TraceHopTable } from "../../../components/TraceHopTable";
-import { TimeoutNote, TraceReport } from "../../../components/TraceReport";
-import { UrlAnalyzeForm } from "../../../components/UrlAnalyzeForm";
-import { getTraceroutePane, setTraceroutePane, useTraceroute, type LiveTrace } from "../../../hooks/useTraceroute";
+import { TraceHopTable } from "./components/TraceHopTable";
+import { TimeoutNote, TraceReport } from "./components/TraceReport";
+import { UrlAnalyzeForm } from "../components/UrlAnalyzeForm";
+import { getTraceroutePane, setTraceroutePane, useTraceroute, type LiveTrace } from "./hooks/useTraceroute";
 
 type Pane = "trace" | "history";
 

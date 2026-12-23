@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Loader2, PlugZap, RefreshCw, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import { CopyButton } from "../../components/CopyButton";
-import { CARD, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../components/quiz/styles";
-import { useQuizAi } from "../../hooks/quiz/useQuizAi";
-import { quizService } from "../../services/quizService";
-import type { OllamaModel, QuizAiStatus } from "../../types/quiz";
+import { CARD, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./constants/styles";
+import { useQuizAi } from "./hooks/useQuizAi";
+import { quizService } from "./services/quizService";
+import type { OllamaModel, QuizAiStatus } from "./types/quiz";
 import { cn } from "../../utils/cn";
 import { getErrorMessage } from "../../utils/errors";
-import { formatModelSize } from "../../utils/quizFormat";
+import { formatModelSize } from "./utils/quizFormat";
 
 const DEFAULT_URL = "http://localhost:11434";
 

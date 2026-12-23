@@ -9,7 +9,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { clipboardService } from "../services/clipboardService";
-import type { ClipboardItem } from "../types/clipboard";
+import type { ClipboardItem } from "../pages/clipboard/types/clipboard";
 import { getErrorMessage } from "../utils/errors";
 
 interface ClipboardContextValue {

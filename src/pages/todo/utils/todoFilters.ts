@@ -1,5 +1,5 @@
 import type { FilterOption, SortOption, Todo } from "../types/todo";
-import { isOverdue, isToday, isUpcoming } from "./dates";
+import { isOverdue, isToday, isUpcoming } from "../../../utils/dates";
 
 const PRIORITY_RANK: Record<Todo["priority"], number> = {
   high: 0,

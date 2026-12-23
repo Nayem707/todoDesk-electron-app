@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { AlertTriangle, ChevronDown, Info, Square, XCircle, type LucideIcon } from "lucide-react";
 import type { TraceHopStatus, TraceOutcome, TraceResult } from "../types/traceroute";
-import { cn } from "../utils/cn";
-import { CopyButton } from "./CopyButton";
+import { cn } from "../../../../utils/cn";
+import { CopyButton } from "../../../../components/CopyButton";
 import { formatLatency, HOP_STATUS, TraceHopTable } from "./TraceHopTable";
 import { TraceJourney } from "./TraceJourney";
 

@@ -1,9 +1,9 @@
 import { CalendarClock } from "lucide-react";
-import { cn } from "../utils/cn";
+import { cn } from "../../../utils/cn";
 import {
   getProjectDeadlineInfo,
   type DeadlineTone,
-} from "../utils/dates";
+} from "../../../utils/dates";
 
 const toneClass: Record<DeadlineTone, string> = {
   none: "border-[rgb(var(--border))] bg-black/[0.03] text-[rgb(var(--muted))] dark:bg-white/[0.04]",

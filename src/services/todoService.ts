@@ -1,4 +1,4 @@
-import type { ProjectInput, TaskListInput, TodoInput } from "../types/todo";
+import type { ProjectInput, TaskListInput, TodoInput } from "../pages/todo/types/todo";
 import { unwrap } from "../utils/errors";
 
 function api() {

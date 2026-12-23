@@ -1,6 +1,6 @@
 import { Cpu, Loader2 } from "lucide-react";
-import type { QuizAiConfig, QuizAiStatus } from "../../types/quiz";
-import { cn } from "../../utils/cn";
+import type { QuizAiConfig, QuizAiStatus } from "../types/quiz";
+import { cn } from "../../../utils/cn";
 
 /** Compact "model · connected" indicator; clicking it opens AI Settings. */
 export function AiStatusBadge({

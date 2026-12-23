@@ -1,5 +1,5 @@
-import type { AttemptQuestion } from "../../types/quiz";
-import { cn } from "../../utils/cn";
+import type { AttemptQuestion } from "../types/quiz";
+import { cn } from "../../../utils/cn";
 
 interface QuestionNavigatorProps {
   questions: AttemptQuestion[];

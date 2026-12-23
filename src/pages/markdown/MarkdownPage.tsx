@@ -17,9 +17,9 @@ import { Tabs } from "../../components/Tabs";
 import {
   markdownService,
   previewMarkdownContent,
-} from "../../services/markdownService";
+} from "./services/markdownService";
 import { patchAppSession } from "../../session/sessionClient";
-import type { MarkdownDocument } from "../../types/markdown";
+import type { MarkdownDocument } from "./types/markdown";
 import { cn } from "../../utils/cn";
 import { formatDateTime } from "../../utils/dates";
 import { getErrorMessage } from "../../utils/errors";

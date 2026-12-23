@@ -11,8 +11,8 @@ import {
 import {
   calendarDaysUntil,
   getProjectDeadlineInfo,
-} from "../utils/dates";
-import { cn } from "../utils/cn";
+} from "../../../utils/dates";
+import { cn } from "../../../utils/cn";
 import { ExpandableText } from "./ExpandableText";
 import type { TaskListStatus } from "../types/todo";
 

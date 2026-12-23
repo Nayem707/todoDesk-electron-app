@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import { EmptyState } from "../../components/EmptyState";
-import { ExpandableText } from "../../components/ExpandableText";
-import { ProjectDeadlineBadge } from "../../components/ProjectDeadlineBadge";
-import { ProjectStartDateBadge } from "../../components/ProjectStartDateBadge";
-import { TaskListCard } from "../../components/TaskListCard";
-import type { Project, TaskList, TaskListStatus } from "../../types/todo";
+import { ExpandableText } from "./components/ExpandableText";
+import { ProjectDeadlineBadge } from "./components/ProjectDeadlineBadge";
+import { ProjectStartDateBadge } from "./components/ProjectStartDateBadge";
+import { TaskListCard } from "./components/TaskListCard";
+import type { Project, TaskList, TaskListStatus } from "./types/todo";
 
 const STATUS_RANK: Record<TaskListStatus, number> = {
   running: 0,

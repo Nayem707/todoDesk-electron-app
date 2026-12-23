@@ -14,8 +14,8 @@ import { AnalysisErrorCard, errorTitle } from "../../components/AnalysisErrorCar
 import { AnalysisHistoryList } from "../../components/AnalysisHistoryList";
 import { EmptyState } from "../../components/EmptyState";
 import { Tabs } from "../../components/Tabs";
-import { getMalwareScannerPane, setMalwareScannerPane, useScanner } from "../../hooks/useScanner";
-import type { ScanFileResult, ScanStep } from "../../types/scanner";
+import { getMalwareScannerPane, setMalwareScannerPane, useScanner } from "./hooks/useScanner";
+import type { ScanFileResult, ScanStep } from "./types/scanner";
 import { cn } from "../../utils/cn";
 
 type Pane = "scan" | "history" | "quarantine";

@@ -1,4 +1,4 @@
-import type { IpcResult } from "../types/todo";
+import type { IpcResult } from "../types/app";
 
 export class AppError extends Error {
   constructor(message: string, readonly cause?: unknown) {

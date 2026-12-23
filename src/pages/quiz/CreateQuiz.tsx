@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, Play, RotateCcw, Settings2, Sparkles, Square } from "lucide-react";
 import { AnalysisErrorCard } from "../../components/AnalysisErrorCard";
-import { OptionGroup } from "../../components/quiz/OptionGroup";
-import { CARD, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../components/quiz/styles";
-import { useQuizAi } from "../../hooks/quiz/useQuizAi";
-import { useQuizGenerator } from "../../hooks/quiz/useQuizGenerator";
-import type { QuizConfigInput, QuizDifficulty, QuizGenerateProgress, QuizQuestionType, QuizTimeMode } from "../../types/quiz";
+import { OptionGroup } from "./components/OptionGroup";
+import { CARD, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./constants/styles";
+import { useQuizAi } from "./hooks/useQuizAi";
+import { useQuizGenerator } from "./hooks/useQuizGenerator";
+import type { QuizConfigInput, QuizDifficulty, QuizGenerateProgress, QuizQuestionType, QuizTimeMode } from "./types/quiz";
 import { cn } from "../../utils/cn";
 import {
   DIFFICULTY_LABEL,
@@ -13,7 +13,7 @@ import {
   TIME_MODE_LABEL,
   formatDuration,
   timeLimitLabel,
-} from "../../utils/quizFormat";
+} from "./utils/quizFormat";
 
 const TOPICS = [
   "JavaScript",

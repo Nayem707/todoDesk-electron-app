@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { Check, Clock, Flag, X } from "lucide-react";
-import type { AttemptQuestion, QuizOutcome } from "../../types/quiz";
-import { DIFFICULTY_LABEL, OUTCOME_LABEL, QUESTION_TYPE_LABEL, formatDuration } from "../../utils/quizFormat";
-import { cn } from "../../utils/cn";
-import { CARD, CHIP } from "./styles";
+import type { AttemptQuestion, QuizOutcome } from "../types/quiz";
+import { DIFFICULTY_LABEL, OUTCOME_LABEL, QUESTION_TYPE_LABEL, formatDuration } from "../utils/quizFormat";
+import { cn } from "../../../utils/cn";
+import { CARD, CHIP } from "../constants/styles";
 
 type Filter = "all" | QuizOutcome | "marked";
 

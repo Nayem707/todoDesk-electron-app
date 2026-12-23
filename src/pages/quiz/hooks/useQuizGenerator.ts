@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { quizService } from "../../services/quizService";
-import type { QuizConfigInput, QuizError, QuizGenerateProgress, QuizGenerateResponse, QuizSummary } from "../../types/quiz";
-import { getErrorMessage } from "../../utils/errors";
+import { quizService } from "../services/quizService";
+import type { QuizConfigInput, QuizError, QuizGenerateProgress, QuizGenerateResponse, QuizSummary } from "../types/quiz";
+import { getErrorMessage } from "../../../utils/errors";
 
 type Inflight = {
   requestId: string;

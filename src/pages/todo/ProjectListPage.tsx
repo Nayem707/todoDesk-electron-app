@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import { EmptyState } from "../../components/EmptyState";
-import { ProjectCard } from "../../components/ProjectCard";
-import type { Project } from "../../types/todo";
+import { ProjectCard } from "./components/ProjectCard";
+import type { Project } from "./types/todo";
 
 interface ProjectListPageProps {
   projects: Project[];

@@ -90,24 +90,24 @@ export interface GscSite {
 }
 
 export interface SeoToolkitAPI {
-  start: (input: SeoToolkitStartInput, requestId: string) => Promise<import("./todo").IpcResult<SeoToolkitResult>>;
-  cancel: (requestId: string) => Promise<import("./todo").IpcResult<{ cancelled: boolean }>>;
-  getHistory: () => Promise<import("./todo").IpcResult<SeoToolkitSummary[]>>;
-  getReport: (id: string) => Promise<import("./todo").IpcResult<SeoToolkitRun>>;
-  deleteReport: (id: string) => Promise<import("./todo").IpcResult<{ id: string }>>;
+  start: (input: SeoToolkitStartInput, requestId: string) => Promise<import("../../../../types/app").IpcResult<SeoToolkitResult>>;
+  cancel: (requestId: string) => Promise<import("../../../../types/app").IpcResult<{ cancelled: boolean }>>;
+  getHistory: () => Promise<import("../../../../types/app").IpcResult<SeoToolkitSummary[]>>;
+  getReport: (id: string) => Promise<import("../../../../types/app").IpcResult<SeoToolkitRun>>;
+  deleteReport: (id: string) => Promise<import("../../../../types/app").IpcResult<{ id: string }>>;
   exportReport: (
     id: string,
     format: "json" | "csv" | "pdf"
-  ) => Promise<import("./todo").IpcResult<{ fileName: string; content: string; mime: string; binary?: boolean }>>;
-  gscStatus: () => Promise<import("./todo").IpcResult<GscStatus>>;
-  gscSaveConfig: (input: { clientId: string; clientSecret: string }) => Promise<import("./todo").IpcResult<GscStatus>>;
-  gscConnect: () => Promise<import("./todo").IpcResult<GscStatus>>;
-  gscDisconnect: () => Promise<import("./todo").IpcResult<GscStatus>>;
-  gscSites: () => Promise<import("./todo").IpcResult<GscSite[]>>;
-  gscSitemaps: (siteUrl: string) => Promise<import("./todo").IpcResult<unknown[]>>;
-  gscSubmitSitemap: (siteUrl: string, feedpath: string) => Promise<import("./todo").IpcResult<{ ok: boolean }>>;
-  gscDeleteSitemap: (siteUrl: string, feedpath: string) => Promise<import("./todo").IpcResult<{ ok: boolean }>>;
-  gscInspect: (siteUrl: string, inspectionUrl: string) => Promise<import("./todo").IpcResult<unknown>>;
-  gscAnalytics: (siteUrl: string, input?: object) => Promise<import("./todo").IpcResult<unknown>>;
+  ) => Promise<import("../../../../types/app").IpcResult<{ fileName: string; content: string; mime: string; binary?: boolean }>>;
+  gscStatus: () => Promise<import("../../../../types/app").IpcResult<GscStatus>>;
+  gscSaveConfig: (input: { clientId: string; clientSecret: string }) => Promise<import("../../../../types/app").IpcResult<GscStatus>>;
+  gscConnect: () => Promise<import("../../../../types/app").IpcResult<GscStatus>>;
+  gscDisconnect: () => Promise<import("../../../../types/app").IpcResult<GscStatus>>;
+  gscSites: () => Promise<import("../../../../types/app").IpcResult<GscSite[]>>;
+  gscSitemaps: (siteUrl: string) => Promise<import("../../../../types/app").IpcResult<unknown[]>>;
+  gscSubmitSitemap: (siteUrl: string, feedpath: string) => Promise<import("../../../../types/app").IpcResult<{ ok: boolean }>>;
+  gscDeleteSitemap: (siteUrl: string, feedpath: string) => Promise<import("../../../../types/app").IpcResult<{ ok: boolean }>>;
+  gscInspect: (siteUrl: string, inspectionUrl: string) => Promise<import("../../../../types/app").IpcResult<unknown>>;
+  gscAnalytics: (siteUrl: string, input?: object) => Promise<import("../../../../types/app").IpcResult<unknown>>;
   onProgress: (callback: (event: SeoToolkitProgressEvent) => void) => () => void;
 }

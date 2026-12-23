@@ -1,6 +1,6 @@
 import { ChevronRight, Flag, Laptop } from "lucide-react";
 import type { TraceHop } from "../types/traceroute";
-import { cn } from "../utils/cn";
+import { cn } from "../../../../utils/cn";
 import { formatLatency, HOP_STATUS } from "./TraceHopTable";
 
 interface TraceJourneyProps {

@@ -1,5 +1,5 @@
 import type { WebAuditProgressEvent } from "../types/webAudit";
-import { unwrap } from "../utils/errors";
+import { unwrap } from "../../../../utils/errors";
 
 function api() {
   if (!window.webAuditAPI) {

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { quizService } from "../../services/quizService";
-import type { QuizAttempt } from "../../types/quiz";
-import { getErrorMessage } from "../../utils/errors";
+import { quizService } from "../services/quizService";
+import type { QuizAttempt } from "../types/quiz";
+import { getErrorMessage } from "../../../utils/errors";
 import { useNow } from "./useNow";
 
 const TIMEOUT_RETRY_MS = 2_000;

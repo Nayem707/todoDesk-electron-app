@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Clock, RotateCcw, Sparkles, TimerOff } from "lucide-react";
 import { AnalysisErrorCard } from "../../components/AnalysisErrorCard";
-import { StatCard } from "../../components/StatCard";
-import { AccuracyBars } from "../../components/quiz/AccuracyBars";
-import { PerformanceAnalysisCard } from "../../components/quiz/PerformanceAnalysisCard";
-import { ReviewList } from "../../components/quiz/ReviewList";
-import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../components/quiz/styles";
-import { quizService } from "../../services/quizService";
-import type { QuizAttempt } from "../../types/quiz";
+import { StatCard } from "./components/StatCard";
+import { AccuracyBars } from "./components/AccuracyBars";
+import { PerformanceAnalysisCard } from "./components/PerformanceAnalysisCard";
+import { ReviewList } from "./components/ReviewList";
+import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./constants/styles";
+import { quizService } from "./services/quizService";
+import type { QuizAttempt } from "./types/quiz";
 import { cn } from "../../utils/cn";
 import { formatDateTime } from "../../utils/dates";
 import { getErrorMessage } from "../../utils/errors";
@@ -18,7 +18,7 @@ import {
   formatDuration,
   formatElapsed,
   timeLimitLabel,
-} from "../../utils/quizFormat";
+} from "./utils/quizFormat";
 
 interface QuizResultProps {
   attemptId: string;

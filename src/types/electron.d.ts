@@ -6,20 +6,20 @@ import type {
   AiSendResult,
   AiStatus,
   AiStreamEvent,
-} from "./ai";
-import type { ClipboardItem } from "./clipboard";
-import type { MarkdownDocument } from "./markdown";
+} from "../pages/assistant/types/ai";
+import type { ClipboardItem } from "../pages/clipboard/types/clipboard";
+import type { MarkdownDocument } from "../pages/markdown/types/markdown";
+import type { IpcResult } from "./app";
+import type { AppSettings } from "../pages/settings/types/settings";
 import type {
-  AppSettings,
   DashboardStats,
-  IpcResult,
   Project,
   ProjectInput,
   TaskList,
   TaskListInput,
   Todo,
   TodoInput,
-} from "./todo";
+} from "../pages/todo/types/todo";
 import type {
   OllamaModel,
   PerformanceAnalysis,
@@ -36,7 +36,7 @@ import type {
   QuizStats,
   QuizSubmitReason,
   QuizSummary,
-} from "./quiz";
+} from "../pages/quiz/types/quiz";
 import type {
   EngineStatus,
   ExportReport,
@@ -46,11 +46,11 @@ import type {
   ScanProgressEvent,
   ScanStartResult,
   ScanSummary,
-} from "./scanner";
-import type { TraceProgressEvent, TraceRecord, TraceResponse, TraceSummary } from "./traceroute";
-import type { WebAudit, WebAuditProgressEvent, WebAuditResult, WebAuditSummary } from "./webAudit";
-import type { BgRemoveAPI } from "./bgRemove";
-import type { SeoToolkitAPI } from "./seoToolkit";
+} from "../pages/scanner/types/scanner";
+import type { TraceProgressEvent, TraceRecord, TraceResponse, TraceSummary } from "../pages/webanalize/traceroute/types/traceroute";
+import type { WebAudit, WebAuditProgressEvent, WebAuditResult, WebAuditSummary } from "../pages/webanalize/audit/types/webAudit";
+import type { BgRemoveAPI } from "../pages/bgremover/types/bgRemove";
+import type { SeoToolkitAPI } from "../pages/webanalize/seotoolkit/types/seoToolkit";
 import type { AppSession, SessionPatch } from "./session";
 import type {
   WebScan,
@@ -58,7 +58,7 @@ import type {
   WebScanProgressEvent,
   WebScanResult,
   WebScanSummary,
-} from "./webScanner";
+} from "../pages/webanalize/scanner/types/webScanner";
 
 export interface TodoAPI {
   getProjects: () => Promise<IpcResult<Project[]>>;

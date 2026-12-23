@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { ListNameModal } from "../../components/ListNameModal";
-import { ProjectModal } from "../../components/ProjectModal";
+import { ListNameModal } from "./components/ListNameModal";
+import { ProjectModal } from "./components/ProjectModal";
 import { useSettings } from "../../store/SettingsProvider";
 import { useTodos } from "../../store/TodoProvider";
-import type { Project, TaskList, Todo, TodoListFilter } from "../../types/todo";
+import type { Project, TaskList, Todo, TodoListFilter } from "./types/todo";
 import { ProjectDetailsPage } from "./ProjectDetailsPage";
 import { ProjectListPage } from "./ProjectListPage";
 import { setTodoNav, todoNav } from "../../store/todoNav";

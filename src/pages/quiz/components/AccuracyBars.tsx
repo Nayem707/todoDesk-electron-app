@@ -1,5 +1,5 @@
-import { accuracyBar, accuracyTone } from "../../utils/quizFormat";
-import { cn } from "../../utils/cn";
+import { accuracyBar, accuracyTone } from "../utils/quizFormat";
+import { cn } from "../../../utils/cn";
 
 export interface AccuracyRow {
   label: string;

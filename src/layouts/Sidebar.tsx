@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useClipboard } from "../store/ClipboardProvider";
 import { useTodos } from "../store/TodoProvider";
-import type { AppView } from "../types/todo";
+import type { AppView } from "../types/app";
 import { cn } from "../utils/cn";
 
 interface SidebarProps {

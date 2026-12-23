@@ -1,5 +1,5 @@
 import type { AppSession, SessionPatch } from "../types/session";
-import type { AppView } from "../types/todo";
+import type { AppView } from "../types/app";
 import { unwrap } from "../utils/errors";
 
 const VIEWS: AppView[] = [

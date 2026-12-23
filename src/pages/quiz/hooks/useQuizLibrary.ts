@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { quizService } from "../../services/quizService";
-import type { QuizAttempt, QuizHistoryItem, QuizStats, QuizSummary } from "../../types/quiz";
-import { getErrorMessage } from "../../utils/errors";
+import { quizService } from "../services/quizService";
+import type { QuizAttempt, QuizHistoryItem, QuizStats, QuizSummary } from "../types/quiz";
+import { getErrorMessage } from "../../../utils/errors";
 
 /** Saved quizzes, completed attempts, aggregate stats and the unfinished attempt (if any). */
 export function useQuizLibrary() {

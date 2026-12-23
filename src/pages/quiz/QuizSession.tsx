@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Flag, Send, SkipForward } from "lucide-react";
 import { AnalysisErrorCard } from "../../components/AnalysisErrorCard";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { QuestionCard } from "../../components/quiz/QuestionCard";
-import { QuestionNavigator } from "../../components/quiz/QuestionNavigator";
-import { QuizTimer } from "../../components/quiz/QuizTimer";
-import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../components/quiz/styles";
-import { useQuizAttempt } from "../../hooks/quiz/useQuizAttempt";
-import type { QuizAttempt } from "../../types/quiz";
+import { QuestionCard } from "./components/QuestionCard";
+import { QuestionNavigator } from "./components/QuestionNavigator";
+import { QuizTimer } from "./components/QuizTimer";
+import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./constants/styles";
+import { useQuizAttempt } from "./hooks/useQuizAttempt";
+import type { QuizAttempt } from "./types/quiz";
 import { cn } from "../../utils/cn";
-import { DIFFICULTY_LABEL, timeLimitLabel } from "../../utils/quizFormat";
+import { DIFFICULTY_LABEL, timeLimitLabel } from "./utils/quizFormat";
 
 interface QuizSessionProps {
   attemptId: string;

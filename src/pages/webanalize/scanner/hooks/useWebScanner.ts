@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { patchAppSession } from "../session/sessionClient";
+import { patchAppSession } from "../../../../session/sessionClient";
 import { webScannerService } from "../services/webScannerService";
 import type {
   WebScan,
@@ -9,7 +9,7 @@ import type {
   WebScanStep,
   WebScanSummary,
 } from "../types/webScanner";
-import { getErrorMessage } from "../utils/errors";
+import { getErrorMessage } from "../../../../utils/errors";
 
 const session: {
   url: string;

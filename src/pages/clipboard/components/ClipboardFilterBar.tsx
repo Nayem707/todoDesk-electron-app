@@ -1,5 +1,5 @@
 import type { ClipboardFilter, ClipboardSort } from "../types/clipboard";
-import { cn } from "../utils/cn";
+import { cn } from "../../../utils/cn";
 
 const FILTERS: { id: ClipboardFilter; label: string }[] = [
   { id: "all", label: "All" },

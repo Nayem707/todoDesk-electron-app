@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from "react";
-import type { AppView } from "../types/todo";
+import type { AppView } from "../types/app";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 

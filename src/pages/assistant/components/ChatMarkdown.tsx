@@ -18,8 +18,8 @@ import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "../utils/cn";
-import { getErrorMessage } from "../utils/errors";
+import { cn } from "../../../utils/cn";
+import { getErrorMessage } from "../../../utils/errors";
 
 SyntaxHighlighter.registerLanguage("bash", bash);
 SyntaxHighlighter.registerLanguage("sh", bash);

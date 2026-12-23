@@ -1,6 +1,6 @@
 import { PlayCircle } from "lucide-react";
-import { cn } from "../utils/cn";
-import { formatDueDate } from "../utils/dates";
+import { cn } from "../../../utils/cn";
+import { formatDueDate } from "../../../utils/dates";
 
 interface ProjectStartDateBadgeProps {
   startDate: string | null | undefined;

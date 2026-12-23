@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { patchAppSession } from "../session/sessionClient";
+import { patchAppSession } from "../../../session/sessionClient";
 import { bgRemoveService } from "../services/bgRemoveService";
 import type {
   BgRemoveBackground,
@@ -12,7 +12,7 @@ import type {
   BgRemoveProcessResult,
   BgRemoveProcessStep,
 } from "../types/bgRemove";
-import { getErrorMessage } from "../utils/errors";
+import { getErrorMessage } from "../../../utils/errors";
 
 const sessionUi = {
   background: "transparent" as BgRemoveBackground,

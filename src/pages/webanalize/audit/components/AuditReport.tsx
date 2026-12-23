@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, ExternalLink } from "lucide-react";
 import type { AuditCategory, AuditCategoryId, AuditMetrics, AuditReport as Report, WebAudit } from "../types/webAudit";
-import { cn } from "../utils/cn";
-import { formatDateTime } from "../utils/dates";
+import { cn } from "../../../../utils/cn";
+import { formatDateTime } from "../../../../utils/dates";
 import { AuditCheckList, STATUS_META } from "./AuditCheckList";
 
 type Filter = "issues" | "passed" | "all";

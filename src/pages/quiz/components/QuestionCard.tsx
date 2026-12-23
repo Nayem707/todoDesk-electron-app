@@ -1,8 +1,8 @@
 import { Check, Flag } from "lucide-react";
-import type { AttemptQuestion } from "../../types/quiz";
-import { DIFFICULTY_LABEL, QUESTION_TYPE_HINT } from "../../utils/quizFormat";
-import { cn } from "../../utils/cn";
-import { CHIP } from "./styles";
+import type { AttemptQuestion } from "../types/quiz";
+import { DIFFICULTY_LABEL, QUESTION_TYPE_HINT } from "../utils/quizFormat";
+import { cn } from "../../../utils/cn";
+import { CHIP } from "../constants/styles";
 
 interface QuestionCardProps {
   question: AttemptQuestion;

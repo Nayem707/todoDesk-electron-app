@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { patchAppSession } from "../session/sessionClient";
+import { patchAppSession } from "../../../../session/sessionClient";
 import { webAuditService } from "../services/webAuditService";
 import type { WebAudit, WebAuditError, WebAuditResult, WebAuditStep, WebAuditSummary } from "../types/webAudit";
-import { getErrorMessage } from "../utils/errors";
+import { getErrorMessage } from "../../../../utils/errors";
 
 /**
  * Module-level so a running audit keeps its state if the user switches tools or pages while the

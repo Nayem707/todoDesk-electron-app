@@ -1,5 +1,5 @@
 import type { TraceProgressEvent, TraceRecord, TraceResponse, TraceSummary } from "../types/traceroute";
-import { unwrap } from "../utils/errors";
+import { unwrap } from "../../../../utils/errors";
 
 function api() {
   if (!window.tracerouteAPI) {

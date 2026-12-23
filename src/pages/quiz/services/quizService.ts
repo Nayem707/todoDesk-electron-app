@@ -1,5 +1,5 @@
 import type { QuizAiConfig, QuizConfigInput, QuizGenerateProgress, QuizSubmitReason } from "../types/quiz";
-import { unwrap } from "../utils/errors";
+import { unwrap } from "../../../utils/errors";
 
 function api() {
   if (!window.quizAPI) {

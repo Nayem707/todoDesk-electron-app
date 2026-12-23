@@ -1,4 +1,4 @@
-import type { AppSettings } from "../types/todo";
+import type { AppSettings } from "../pages/settings/types/settings";
 import { unwrap } from "../utils/errors";
 
 function api() {

@@ -6,7 +6,7 @@ import type {
   SeoToolkitStartInput,
   SeoToolkitSummary,
 } from "../types/seoToolkit";
-import { unwrap } from "../utils/errors";
+import { unwrap } from "../../../../utils/errors";
 
 function api() {
   if (!window.seoToolkitAPI) {

@@ -32,7 +32,7 @@ electron/database/webScannerRepository.js
 ## 4. New modules and files
 
 - Main: `electron/webScanner/**`, `webScannerRepository.js`
-- Renderer: `WebScannerPage.tsx`, `useWebScanner.ts`, `webScannerService.ts`, `types/webScanner.ts`
+- Renderer: `src/pages/webanalize/scanner/WebScannerPage.tsx`, `hooks/useWebScanner.ts`, `services/webScannerService.ts`, `types/webScanner.ts`
 - Tests: `scripts/test-web-scanner.mjs`
 - Docs: this file
 

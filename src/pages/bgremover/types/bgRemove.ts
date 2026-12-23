@@ -75,14 +75,14 @@ export interface BgRemoveComposeInput {
 }
 
 export interface BgRemoveAPI {
-  getStatus: () => Promise<import("./todo").IpcResult<BgRemoveStatus>>;
-  downloadModel: () => Promise<import("./todo").IpcResult<BgRemoveModelStatus>>;
-  cancelDownload: () => Promise<import("./todo").IpcResult<{ cancelled: boolean }>>;
+  getStatus: () => Promise<import("../../../types/app").IpcResult<BgRemoveStatus>>;
+  downloadModel: () => Promise<import("../../../types/app").IpcResult<BgRemoveModelStatus>>;
+  cancelDownload: () => Promise<import("../../../types/app").IpcResult<{ cancelled: boolean }>>;
   pickImages: () => Promise<
-    import("./todo").IpcResult<{ cancelled: boolean; images: BgRemoveImageInfo[] }>
+    import("../../../types/app").IpcResult<{ cancelled: boolean; images: BgRemoveImageInfo[] }>
   >;
   pickBackgroundImage: () => Promise<
-    import("./todo").IpcResult<{
+    import("../../../types/app").IpcResult<{
       cancelled: boolean;
       image: BgRemoveImageInfo | null;
     }>
@@ -91,19 +91,19 @@ export interface BgRemoveAPI {
     name?: string;
     mimeType: string;
     data: string;
-  }) => Promise<import("./todo").IpcResult<BgRemoveImageInfo>>;
-  loadImage: (filePath: string) => Promise<import("./todo").IpcResult<BgRemoveImageInfo>>;
+  }) => Promise<import("../../../types/app").IpcResult<BgRemoveImageInfo>>;
+  loadImage: (filePath: string) => Promise<import("../../../types/app").IpcResult<BgRemoveImageInfo>>;
   process: (
     sourcePath: string,
     requestId: string
-  ) => Promise<import("./todo").IpcResult<BgRemoveProcessResponse>>;
-  cancel: (requestId: string | null) => Promise<import("./todo").IpcResult<{ cancelled: boolean }>>;
+  ) => Promise<import("../../../types/app").IpcResult<BgRemoveProcessResponse>>;
+  cancel: (requestId: string | null) => Promise<import("../../../types/app").IpcResult<{ cancelled: boolean }>>;
   previewCompose: (
     input: BgRemoveComposeInput
-  ) => Promise<import("./todo").IpcResult<{ previewDataUrl: string }>>;
+  ) => Promise<import("../../../types/app").IpcResult<{ previewDataUrl: string }>>;
   exportImage: (
     input: BgRemoveComposeInput & { format: BgRemoveFormat }
-  ) => Promise<import("./todo").IpcResult<{ cancelled: boolean; path: string | null }>>;
+  ) => Promise<import("../../../types/app").IpcResult<{ cancelled: boolean; path: string | null }>>;
   onProgress: (callback: (event: BgRemoveProgressEvent) => void) => () => void;
   onModelProgress: (callback: (event: BgRemoveProgressEvent) => void) => () => void;
 }

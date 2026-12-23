@@ -1,7 +1,7 @@
 import { Clock } from "lucide-react";
-import type { QuizTimeMode } from "../../types/quiz";
-import { formatClock, formatElapsed } from "../../utils/quizFormat";
-import { cn } from "../../utils/cn";
+import type { QuizTimeMode } from "../types/quiz";
+import { formatClock, formatElapsed } from "../utils/quizFormat";
+import { cn } from "../../../utils/cn";
 
 interface QuizTimerProps {
   timeMode: QuizTimeMode;

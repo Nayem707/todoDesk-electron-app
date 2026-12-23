@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, ChevronDown, Info, XCircle } from "lucide-react";
 import type { AuditCheck, AuditCheckStatus } from "../types/webAudit";
-import { cn } from "../utils/cn";
+import { cn } from "../../../../utils/cn";
 
 export const STATUS_META: Record<AuditCheckStatus, { label: string; icon: typeof Info; tone: string; badge: string }> = {
   critical: {

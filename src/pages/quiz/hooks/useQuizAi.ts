@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { quizService } from "../../services/quizService";
-import type { QuizAiConfig, QuizAiStatus } from "../../types/quiz";
-import { getErrorMessage } from "../../utils/errors";
+import { quizService } from "../services/quizService";
+import type { QuizAiConfig, QuizAiStatus } from "../types/quiz";
+import { getErrorMessage } from "../../../utils/errors";
 
 /** Shared across screens so the dashboard, Create Quiz and AI Settings agree on the status. */
 const cache: { config: QuizAiConfig | null; status: QuizAiStatus | null } = { config: null, status: null };

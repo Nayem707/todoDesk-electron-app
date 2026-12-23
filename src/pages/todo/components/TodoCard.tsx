@@ -1,7 +1,7 @@
 import { CalendarDays, Pencil, Trash2 } from "lucide-react";
 import type { Todo } from "../types/todo";
-import { cn } from "../utils/cn";
-import { formatDueDate, isOverdue } from "../utils/dates";
+import { cn } from "../../../utils/cn";
+import { formatDueDate, isOverdue } from "../../../utils/dates";
 import { ExpandableText } from "./ExpandableText";
 import { PriorityBadge } from "./PriorityBadge";
 

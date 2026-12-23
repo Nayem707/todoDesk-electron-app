@@ -3,10 +3,10 @@ import { History, LayoutDashboard, PlusCircle, SlidersHorizontal } from "lucide-
 import { toast } from "sonner";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Tabs } from "../../components/Tabs";
-import { useQuizGenerator } from "../../hooks/quiz/useQuizGenerator";
-import { quizService } from "../../services/quizService";
+import { useQuizGenerator } from "./hooks/useQuizGenerator";
+import { quizService } from "./services/quizService";
 import { patchAppSession } from "../../session/sessionClient";
-import type { QuizAttempt, QuizConfigInput } from "../../types/quiz";
+import type { QuizAttempt, QuizConfigInput } from "./types/quiz";
 import { getErrorMessage } from "../../utils/errors";
 import { CreateQuiz } from "./CreateQuiz";
 import { QuizAiSettings } from "./QuizAiSettings";

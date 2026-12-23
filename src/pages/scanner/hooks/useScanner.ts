@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { patchAppSession } from "../session/sessionClient";
+import { patchAppSession } from "../../../session/sessionClient";
 import { scannerService } from "../services/scannerService";
 import type {
   EngineStatus,
@@ -12,7 +12,7 @@ import type {
   ScanStep,
   ScanSummary,
 } from "../types/scanner";
-import { getErrorMessage } from "../utils/errors";
+import { getErrorMessage } from "../../../utils/errors";
 
 const session: {
   paths: string[];

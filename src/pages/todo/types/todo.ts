@@ -1,5 +1,4 @@
 export type Priority = "low" | "medium" | "high";
-export type ThemePreference = "light" | "dark" | "system";
 
 export type TodoScreen = "projects" | "project" | "list";
 
@@ -13,17 +12,6 @@ export type TodoListFilter =
 
 /** @deprecated Use TodoListFilter. */
 export type TodoTab = TodoListFilter;
-
-export type AppView =
-  | "todo"
-  | "clipboard"
-  | "markdown"
-  | "assistant"
-  | "webAnalyze"
-  | "scanner"
-  | "bgRemove"
-  | "quiz"
-  | "settings";
 
 export type FilterOption =
   | "all"
@@ -104,11 +92,6 @@ export interface TodoInput {
   completed?: boolean;
 }
 
-export interface AppSettings {
-  theme: ThemePreference;
-  confirmBeforeDelete: boolean;
-}
-
 export interface DashboardStats {
   total: number;
   completed: number;
@@ -116,12 +99,6 @@ export interface DashboardStats {
   overdue: number;
   highPriority: number;
   today: number;
-}
-
-export interface IpcResult<T> {
-  ok: boolean;
-  data?: T;
-  error?: string;
 }
 
 export interface TodoNavState {

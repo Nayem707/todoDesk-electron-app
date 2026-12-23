@@ -1,5 +1,6 @@
-import type { ClipboardFilter, ClipboardSort } from "./clipboard";
-import type { AppView, TodoListFilter, TodoScreen } from "./todo";
+import type { ClipboardFilter, ClipboardSort } from "../pages/clipboard/types/clipboard";
+import type { AppView } from "./app";
+import type { TodoListFilter, TodoScreen } from "../pages/todo/types/todo";
 
 export type WebAnalyzeToolId = "webScanner" | "webAudit" | "traceroute" | "seoToolkit";
 

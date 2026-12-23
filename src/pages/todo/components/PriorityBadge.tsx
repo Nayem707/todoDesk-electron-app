@@ -1,5 +1,5 @@
 import type { Priority } from "../types/todo";
-import { cn } from "../utils/cn";
+import { cn } from "../../../utils/cn";
 
 const styles: Record<Priority, string> = {
   high: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200",

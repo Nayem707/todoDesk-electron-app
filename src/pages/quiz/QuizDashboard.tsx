@@ -2,17 +2,17 @@ import { useState } from "react";
 import { ChevronRight, Play, PlusCircle, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { EmptyState } from "../../components/EmptyState";
-import { StatCard } from "../../components/StatCard";
-import { AccuracyBars } from "../../components/quiz/AccuracyBars";
-import { AiStatusBadge } from "../../components/quiz/AiStatusBadge";
-import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../components/quiz/styles";
-import { useNow } from "../../hooks/quiz/useNow";
-import { useQuizAi } from "../../hooks/quiz/useQuizAi";
-import { useQuizLibrary } from "../../hooks/quiz/useQuizLibrary";
-import type { QuizAttempt, QuizSummary } from "../../types/quiz";
+import { StatCard } from "./components/StatCard";
+import { AccuracyBars } from "./components/AccuracyBars";
+import { AiStatusBadge } from "./components/AiStatusBadge";
+import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./constants/styles";
+import { useNow } from "./hooks/useNow";
+import { useQuizAi } from "./hooks/useQuizAi";
+import { useQuizLibrary } from "./hooks/useQuizLibrary";
+import type { QuizAttempt, QuizSummary } from "./types/quiz";
 import { cn } from "../../utils/cn";
 import { formatDateTime } from "../../utils/dates";
-import { DIFFICULTY_LABEL, accuracyBar, accuracyTone, formatClock, formatDuration, timeLimitLabel } from "../../utils/quizFormat";
+import { DIFFICULTY_LABEL, accuracyBar, accuracyTone, formatClock, formatDuration, timeLimitLabel } from "./utils/quizFormat";
 
 interface QuizDashboardProps {
   onCreate: () => void;

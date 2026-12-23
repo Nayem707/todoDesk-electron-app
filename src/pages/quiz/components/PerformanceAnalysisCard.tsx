@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Sparkles } from "lucide-react";
-import { quizService } from "../../services/quizService";
-import type { PerformanceAnalysis } from "../../types/quiz";
-import { getErrorMessage } from "../../utils/errors";
-import { formatDateTime } from "../../utils/dates";
-import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./styles";
+import { quizService } from "../services/quizService";
+import type { PerformanceAnalysis } from "../types/quiz";
+import { getErrorMessage } from "../../../utils/errors";
+import { formatDateTime } from "../../../utils/dates";
+import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../constants/styles";
 
 interface PerformanceAnalysisCardProps {
   attemptId: string;

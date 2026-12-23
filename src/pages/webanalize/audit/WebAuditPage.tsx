@@ -3,12 +3,12 @@ import { Gauge, History } from "lucide-react";
 import { AnalysisErrorCard, errorTitle } from "../../../components/AnalysisErrorCard";
 import { AnalysisHistoryList } from "../../../components/AnalysisHistoryList";
 import { AnalysisProgress } from "../../../components/AnalysisProgress";
-import { AuditReport, scoreTone } from "../../../components/AuditReport";
+import { AuditReport, scoreTone } from "./components/AuditReport";
 import { EmptyState } from "../../../components/EmptyState";
 import { Tabs } from "../../../components/Tabs";
-import { UrlAnalyzeForm } from "../../../components/UrlAnalyzeForm";
-import { getWebAuditPane, setWebAuditPane, useWebAudit } from "../../../hooks/useWebAudit";
-import type { WebAuditStep } from "../../../types/webAudit";
+import { UrlAnalyzeForm } from "../components/UrlAnalyzeForm";
+import { getWebAuditPane, setWebAuditPane, useWebAudit } from "./hooks/useWebAudit";
+import type { WebAuditStep } from "./types/webAudit";
 import { cn } from "../../../utils/cn";
 
 type Pane = "audit" | "auditHistory";

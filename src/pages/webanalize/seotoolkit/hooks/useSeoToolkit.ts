@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { patchAppSession } from "../session/sessionClient";
+import { patchAppSession } from "../../../../session/sessionClient";
 import { seoToolkitService } from "../services/seoToolkitService";
 import type {
   SeoToolkitMode,
@@ -10,7 +10,7 @@ import type {
   SeoToolkitRun,
   SeoToolkitSummary,
 } from "../types/seoToolkit";
-import { getErrorMessage } from "../utils/errors";
+import { getErrorMessage } from "../../../../utils/errors";
 
 const session: {
   url: string;

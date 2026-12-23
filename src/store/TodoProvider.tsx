@@ -18,7 +18,7 @@ import type {
   TaskListInput,
   Todo,
   TodoInput,
-} from "../types/todo";
+} from "../pages/todo/types/todo";
 import { getErrorMessage } from "../utils/errors";
 
 interface TodoContextValue {

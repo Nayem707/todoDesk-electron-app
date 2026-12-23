@@ -9,7 +9,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { settingsService } from "../services/settingsService";
-import type { AppSettings, ThemePreference } from "../types/todo";
+import type { AppSettings, ThemePreference } from "../pages/settings/types/settings";
 import { getErrorMessage } from "../utils/errors";
 
 interface SettingsContextValue {
