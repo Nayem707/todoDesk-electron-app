@@ -14,17 +14,15 @@ import {
 } from "lucide-react";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Tabs } from "../../components/ui/Tabs";
-import {
-  markdownService,
-  previewMarkdownContent,
-} from "./services/markdownService";
+import { markdownService, toMarkdownSummary } from "./services/markdownService";
 import {
   markdownSession,
   persistMarkdown,
+  scheduleMarkdownDraftPersist,
   type MarkdownPane,
   type MarkdownScreen,
 } from "./session";
-import type { MarkdownDocument } from "./types/markdown";
+import type { MarkdownDocumentSummary } from "./types/markdown";
 import { cn } from "../../utils/cn";
 import { formatDateTime } from "../../utils/dates";
 import { getErrorMessage } from "../../utils/errors";
@@ -42,7 +40,7 @@ export function MarkdownPage() {
   const [source, setSource] = useState(markdownSession.draft);
   const [activeId, setActiveId] = useState<string | null>(markdownSession.draftId);
   const [pane, setPaneState] = useState<Pane>(markdownSession.pane);
-  const [documents, setDocuments] = useState<MarkdownDocument[]>([]);
+  const [documents, setDocuments] = useState<MarkdownDocumentSummary[]>([]);
   const [loadingDocs, setLoadingDocs] = useState(true);
 
   const setScreen = (next: Screen) => {
@@ -60,7 +58,7 @@ export function MarkdownPage() {
   const updateSource = (value: string) => {
     markdownSession.draft = value;
     setSource(value);
-    persistMarkdown();
+    scheduleMarkdownDraftPersist();
   };
 
   const setActiveDocument = (id: string | null) => {
@@ -88,6 +86,15 @@ export function MarkdownPage() {
     void refreshDocuments();
   }, []);
 
+  useEffect(() => {
+    const flush = () => persistMarkdown();
+    window.addEventListener("beforeunload", flush);
+    return () => {
+      window.removeEventListener("beforeunload", flush);
+      persistMarkdown();
+    };
+  }, []);
+
   const copySource = async () => {
     if (!source.trim()) {
       toast.error("Nothing to copy.");
@@ -113,31 +120,46 @@ export function MarkdownPage() {
       return;
     }
     try {
+      persistMarkdown();
       const saved = await markdownService.save({
         id: activeId,
         content: source,
       });
       setActiveDocument(saved.id);
-      await refreshDocuments();
+      setDocuments((current) => {
+        const summary = toMarkdownSummary(saved);
+        const exists = current.some((doc) => doc.id === saved.id);
+        const next = exists
+          ? current.map((doc) => (doc.id === saved.id ? summary : doc))
+          : [summary, ...current];
+        return next.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      });
       toast.success("Markdown saved");
     } catch (error) {
       toast.error(getErrorMessage(error, "Could not save Markdown."));
     }
   };
 
-  const openDocument = (doc: MarkdownDocument) => {
-    updateSource(doc.content);
-    setActiveDocument(doc.id);
-    setScreen("editor");
+  const openDocument = async (doc: MarkdownDocumentSummary) => {
+    try {
+      persistMarkdown();
+      const full = await markdownService.getById(doc.id);
+      markdownSession.draft = full.content;
+      setSource(full.content);
+      setActiveDocument(full.id);
+      setScreen("editor");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Could not open Markdown."));
+    }
   };
 
-  const deleteDocument = async (doc: MarkdownDocument) => {
+  const deleteDocument = async (doc: MarkdownDocumentSummary) => {
     try {
       await markdownService.remove(doc.id);
       if (activeId === doc.id) {
         setActiveDocument(null);
       }
-      await refreshDocuments();
+      setDocuments((current) => current.filter((item) => item.id !== doc.id));
       toast.success("Markdown deleted");
     } catch (error) {
       toast.error(getErrorMessage(error, "Could not delete Markdown."));
@@ -193,7 +215,7 @@ export function MarkdownPage() {
                   key={doc.id}
                   document={doc}
                   active={doc.id === activeId}
-                  onEdit={openDocument}
+                  onEdit={(doc) => void openDocument(doc)}
                   onDelete={deleteDocument}
                 />
               ))}
@@ -362,12 +384,12 @@ function SavedMarkdownCard({
   onEdit,
   onDelete,
 }: {
-  document: MarkdownDocument;
+  document: MarkdownDocumentSummary;
   active: boolean;
-  onEdit: (doc: MarkdownDocument) => void;
-  onDelete: (doc: MarkdownDocument) => void;
+  onEdit: (doc: MarkdownDocumentSummary) => void;
+  onDelete: (doc: MarkdownDocumentSummary) => void;
 }) {
-  const preview = previewMarkdownContent(document.content, 220);
+  const preview = document.preview;
 
   return (
     <article

@@ -9,23 +9,23 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { clipboardService } from "../services/clipboardService";
-import type { ClipboardItem } from "../types/clipboard";
+import type { ClipboardChange, ClipboardItemSummary } from "../types/clipboard";
 import { getErrorMessage } from "../../../utils/errors";
 
 interface ClipboardContextValue {
-  items: ClipboardItem[];
+  items: ClipboardItemSummary[];
   loading: boolean;
   refreshing: boolean;
-  copyAgain: (id: string) => Promise<ClipboardItem | null>;
+  copyAgain: (id: string) => Promise<ClipboardItemSummary | null>;
   deleteItem: (id: string) => Promise<boolean>;
-  togglePin: (id: string) => Promise<ClipboardItem | null>;
+  togglePin: (id: string) => Promise<ClipboardItemSummary | null>;
   refresh: () => Promise<void>;
 }
 
 const ClipboardContext = createContext<ClipboardContextValue | null>(null);
 
 export function ClipboardProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<ClipboardItem[]>([]);
+  const [items, setItems] = useState<ClipboardItemSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -43,17 +43,29 @@ export function ClipboardProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const applyChange = useCallback((change: ClipboardChange) => {
+    setItems((current) => {
+      const removed = new Set(change.removedIds ?? []);
+      const next = current.filter((item) => !removed.has(item.id));
+      return change.item ? upsertItem(next, change.item) : next;
+    });
+  }, []);
+
   useEffect(() => {
     void refresh();
     try {
-      return clipboardService.onChanged(() => {
+      return clipboardService.onChanged((change) => {
+        if (change?.item || change?.removedIds?.length) {
+          applyChange(change);
+          return;
+        }
         void refresh();
       });
     } catch (error) {
       console.error("[clipboard] subscribe failed", error);
       return undefined;
     }
-  }, [refresh]);
+  }, [applyChange, refresh]);
 
   const copyAgain = useCallback(async (id: string) => {
     try {
@@ -118,7 +130,7 @@ export function useClipboard() {
   return context;
 }
 
-function upsertItem(items: ClipboardItem[], updated: ClipboardItem) {
+function upsertItem(items: ClipboardItemSummary[], updated: ClipboardItemSummary) {
   const exists = items.some((item) => item.id === updated.id);
   if (!exists) {
     return [updated, ...items];

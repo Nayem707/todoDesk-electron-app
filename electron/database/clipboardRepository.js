@@ -1,7 +1,15 @@
 import crypto from "crypto";
 import { getDb, schedulePersist } from "./connection.js";
+import {
+  CLIPBOARD_HISTORY_LIMIT,
+  CLIPBOARD_PREVIEW_SOURCE_LENGTH,
+  previewClipboardContent,
+  selectClipboardIdsToPrune,
+} from "./clipboardHistory.js";
 
 const MAX_CONTENT_LENGTH = 100_000;
+
+export { CLIPBOARD_HISTORY_LIMIT };
 
 const LIST_SQL = `
   SELECT
@@ -14,6 +22,29 @@ const LIST_SQL = `
     usage.last_copied_at AS last_copied_at
   FROM clipboard_items items
   INNER JOIN clipboard_usage usage ON usage.clipboard_item_id = items.id
+`;
+
+const SUMMARY_SQL = `
+  SELECT
+    items.id AS id,
+    substr(items.content, 1, ${CLIPBOARD_PREVIEW_SOURCE_LENGTH}) AS content,
+    length(items.content) AS content_length,
+    items.is_pinned AS is_pinned,
+    items.created_at AS created_at,
+    items.updated_at AS updated_at,
+    usage.copy_count AS copy_count,
+    usage.last_copied_at AS last_copied_at
+  FROM clipboard_items items
+  INNER JOIN clipboard_usage usage ON usage.clipboard_item_id = items.id
+`;
+
+const ORDER_SQL = `
+  SELECT
+    items.id AS id,
+    items.is_pinned AS is_pinned
+  FROM clipboard_items items
+  INNER JOIN clipboard_usage usage ON usage.clipboard_item_id = items.id
+  ORDER BY usage.last_copied_at DESC, usage.copy_count DESC
 `;
 
 function nowIso() {
@@ -42,6 +73,32 @@ function mapRow(row) {
   return {
     id: row.id,
     content: row.content,
+    isPinned: Boolean(row.is_pinned),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    copyCount: Number(row.copy_count ?? 0),
+    lastCopiedAt: row.last_copied_at,
+  };
+}
+
+function mapSummary(item) {
+  return {
+    id: item.id,
+    preview: previewClipboardContent(item.content),
+    contentLength: item.content.length,
+    isPinned: item.isPinned,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+    copyCount: item.copyCount,
+    lastCopiedAt: item.lastCopiedAt,
+  };
+}
+
+function mapSummaryRow(row) {
+  return {
+    id: row.id,
+    preview: previewClipboardContent(row.content),
+    contentLength: Number(row.content_length ?? 0),
     isPinned: Boolean(row.is_pinned),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -79,11 +136,62 @@ function withTransaction(work) {
   schedulePersist();
 }
 
-export function getAllClipboardItems() {
+function listClipboardRows() {
   return queryAll(
     `${LIST_SQL}
      ORDER BY usage.last_copied_at DESC, usage.copy_count DESC`
   ).map(mapRow);
+}
+
+function listClipboardSummaryRows() {
+  return queryAll(
+    `${SUMMARY_SQL}
+     ORDER BY usage.last_copied_at DESC, usage.copy_count DESC`
+  ).map(mapSummaryRow);
+}
+
+export function pruneClipboardHistory(limit = CLIPBOARD_HISTORY_LIMIT) {
+  const items = queryAll(ORDER_SQL).map((row) => ({
+    id: row.id,
+    isPinned: Boolean(row.is_pinned),
+  }));
+  const removedIds = selectClipboardIdsToPrune(items, limit);
+  if (removedIds.length === 0) {
+    return [];
+  }
+
+  withTransaction((db) => {
+    for (const id of removedIds) {
+      db.run("DELETE FROM clipboard_items WHERE id = ?", [id]);
+    }
+  });
+  return removedIds;
+}
+
+export function getAllClipboardItems() {
+  pruneClipboardHistory();
+  return listClipboardRows();
+}
+
+export function getClipboardSummaries() {
+  pruneClipboardHistory();
+  return listClipboardSummaryRows();
+}
+
+export function searchClipboardSummaries(query) {
+  const needle = String(query || "").trim().toLowerCase();
+  const items = getAllClipboardItems();
+  if (!needle) {
+    return items.map(mapSummary);
+  }
+  return items
+    .filter((item) => item.content.toLowerCase().includes(needle))
+    .map(mapSummary);
+}
+
+export function getClipboardSummaryById(id) {
+  const item = getClipboardItemById(id);
+  return item ? mapSummary(item) : null;
 }
 
 export function getClipboardItemById(id) {
@@ -144,27 +252,40 @@ export function recordExternalClipboardCopy(content) {
   }
 
   const existing = getClipboardItemByContent(normalized);
-  if (existing) {
-    return incrementClipboardUsage(existing.id);
-  }
+  const item = existing
+    ? incrementClipboardUsage(existing.id)
+    : (() => {
+        try {
+          return insertClipboardItem(normalized);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (!message.toLowerCase().includes("unique")) {
+            throw error;
+          }
+          const raced = getClipboardItemByContent(normalized);
+          if (!raced) {
+            throw error;
+          }
+          return incrementClipboardUsage(raced.id);
+        }
+      })();
 
-  try {
-    return insertClipboardItem(normalized);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!message.toLowerCase().includes("unique")) {
-      throw error;
-    }
-    const raced = getClipboardItemByContent(normalized);
-    if (!raced) {
-      throw error;
-    }
-    return incrementClipboardUsage(raced.id);
-  }
+  const removedIds = pruneClipboardHistory();
+  const current = item ? getClipboardItemById(item.id) : null;
+  return {
+    item: current ? mapSummary(current) : null,
+    removedIds,
+  };
 }
 
 export function copyClipboardItemAgain(id) {
-  return incrementClipboardUsage(id);
+  incrementClipboardUsage(id);
+  const removedIds = pruneClipboardHistory();
+  const current = getClipboardItemById(id);
+  if (!current) {
+    throw new Error("Clipboard item not found.");
+  }
+  return { item: mapSummary(current), removedIds };
 }
 
 export function toggleClipboardPin(id) {
@@ -182,7 +303,10 @@ export function toggleClipboardPin(id) {
     ]);
   });
 
-  return getClipboardItemById(id);
+  const updated = getClipboardItemById(id);
+  const removedIds = updated?.isPinned ? [] : pruneClipboardHistory();
+  const current = updated ? getClipboardItemById(id) : null;
+  return { item: current ? mapSummary(current) : null, removedIds };
 }
 
 export function deleteClipboardItem(id) {

@@ -12,6 +12,7 @@
     "dev:electron": "node scripts/dev-electron.mjs",
     "build": "tsc --noEmit && vite build",
     "test:db": "node scripts/smoke-db.mjs",
+    "test:p1": "node --experimental-strip-types scripts/test-p1-perf.mjs",
     "test:web-scanner": "node scripts/test-web-scanner.mjs",
     "test:audit": "node scripts/test-web-audit.mjs",
     "test:traceroute": "node scripts/test-traceroute.mjs",

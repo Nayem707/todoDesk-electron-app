@@ -1,14 +1,13 @@
 import { Pin, PinOff, Trash2 } from "lucide-react";
-import type { ClipboardItem } from "../types/clipboard";
-import { previewClipboardContent } from "../services/clipboardService";
+import type { ClipboardItemSummary } from "../types/clipboard";
 import { cn } from "../../../utils/cn";
 import { formatDateTime } from "../../../utils/dates";
 
 interface ClipboardItemCardProps {
-  item: ClipboardItem;
-  onCopyAgain: (item: ClipboardItem) => void;
-  onDelete: (item: ClipboardItem) => void;
-  onTogglePin: (item: ClipboardItem) => void;
+  item: ClipboardItemSummary;
+  onCopyAgain: (item: ClipboardItemSummary) => void;
+  onDelete: (item: ClipboardItemSummary) => void;
+  onTogglePin: (item: ClipboardItemSummary) => void;
 }
 
 export function ClipboardItemCard({
@@ -17,7 +16,7 @@ export function ClipboardItemCard({
   onDelete,
   onTogglePin,
 }: ClipboardItemCardProps) {
-  const preview = previewClipboardContent(item.content);
+  const preview = item.preview;
 
   const copyAgain = () => {
     const selection = window.getSelection()?.toString();
@@ -51,7 +50,7 @@ export function ClipboardItemCard({
           <div className="flex items-start justify-between gap-3">
             <p
               className="select-text break-all font-mono text-sm leading-5"
-              title={item.content.length > 500 ? `${item.content.slice(0, 500)}…` : item.content}
+              title={item.preview}
             >
               {preview}
             </p>
@@ -67,8 +66,8 @@ export function ClipboardItemCard({
               </span>
             )}
             <span>Last copied {formatDateTime(item.lastCopiedAt)}</span>
-            {item.content.length > 280 && (
-              <span>{item.content.length.toLocaleString()} characters</span>
+            {item.contentLength > 280 && (
+              <span>{item.contentLength.toLocaleString()} characters</span>
             )}
           </div>
         </div>

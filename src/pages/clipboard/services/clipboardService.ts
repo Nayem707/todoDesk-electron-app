@@ -1,4 +1,9 @@
-import type { ClipboardFilter, ClipboardItem, ClipboardSort } from "../types/clipboard";
+import type {
+  ClipboardChange,
+  ClipboardFilter,
+  ClipboardItemSummary,
+  ClipboardSort,
+} from "../types/clipboard";
 import { unwrap } from "../../../utils/errors";
 
 function api() {
@@ -10,29 +15,21 @@ function api() {
 
 export const clipboardService = {
   getAll: () => unwrap(api().getItems()),
+  search: (query: string) => unwrap(api().searchItems(query)),
+  getById: (id: string) => unwrap(api().getItem(id)),
   copyAgain: (id: string) => unwrap(api().copyAgain(id)),
   remove: (id: string) => unwrap(api().deleteItem(id)),
   togglePin: (id: string) => unwrap(api().togglePin(id)),
-  onChanged: (callback: () => void) => api().onChanged(callback),
+  onChanged: (callback: (change: ClipboardChange) => void) => api().onChanged(callback),
 };
 
-export function previewClipboardContent(content: string, max = 280) {
-  const compact = content.replace(/\s+/g, " ").trim();
-  if (compact.length <= max) {
-    return compact;
-  }
-  return `${compact.slice(0, max)}…`;
-}
-
 export function queryClipboardItems(
-  items: ClipboardItem[],
+  items: ClipboardItemSummary[],
   options: {
-    search?: string;
     filter?: ClipboardFilter;
     sort?: ClipboardSort;
   } = {}
 ) {
-  const query = (options.search ?? "").trim().toLowerCase();
   const filter = options.filter ?? "all";
   const sort = options.sort ?? "lastCopiedDesc";
 
@@ -40,10 +37,7 @@ export function queryClipboardItems(
     if (filter === "pinned" && !item.isPinned) {
       return false;
     }
-    if (!query) {
-      return true;
-    }
-    return item.content.toLowerCase().includes(query);
+    return true;
   });
 
   return [...filtered].sort((a, b) => {

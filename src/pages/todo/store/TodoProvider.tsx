@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -19,6 +20,7 @@ import type {
   Todo,
   TodoInput,
 } from "../types/todo";
+import { computeTodoStats, withListCounts } from "../utils/todoStats";
 import { getErrorMessage } from "../../../utils/errors";
 
 interface TodoContextValue {
@@ -69,8 +71,36 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     todoNav.projectId
   );
   const [activeListId, setActiveListId] = useState<string | null>(todoNav.listId);
+  const [listsEpoch, setListsEpoch] = useState(0);
+  const todosRef = useRef<Todo[]>([]);
+  const listsRef = useRef<TaskList[]>([]);
+  const activeProjectIdRef = useRef(activeProjectId);
+  const activeListIdRef = useRef(activeListId);
+  todosRef.current = todos;
+  listsRef.current = lists;
+  activeProjectIdRef.current = activeProjectId;
+  activeListIdRef.current = activeListId;
 
-  const refresh = useCallback(async () => {
+  const applyTodos = useCallback((nextTodos: Todo[]) => {
+    todosRef.current = nextTodos;
+    setTodos(nextTodos);
+    setStats(computeTodoStats(nextTodos));
+    setLists((current) => {
+      const nextLists = withListCounts(current, nextTodos);
+      listsRef.current = nextLists;
+      return nextLists;
+    });
+  }, []);
+
+  const syncProjects = useCallback(async () => {
+    try {
+      setProjects(await todoService.getProjects());
+    } catch (error) {
+      console.error("[todos] project counts failed", error);
+    }
+  }, []);
+
+  const refresh = useCallback(async (reloadLists = false) => {
     setRefreshing(true);
     try {
       const [nextProjects, nextTodos, nextStats] = await Promise.all([
@@ -79,23 +109,18 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         todoService.getStats(),
       ]);
       setProjects(nextProjects);
+      todosRef.current = nextTodos;
       setTodos(nextTodos);
       setStats(nextStats);
 
-      let nextLists: TaskList[] = [];
-      if (activeProjectId) {
-        const stillExists = nextProjects.some((project) => project.id === activeProjectId);
-        if (stillExists) {
-          nextLists = await todoService.getTaskLists(activeProjectId);
-        } else {
-          setActiveProjectId(null);
-          setActiveListId(null);
-        }
-      }
-      setLists(nextLists);
-
-      if (activeListId && !nextLists.some((list) => list.id === activeListId)) {
+      const projectId = activeProjectIdRef.current;
+      if (projectId && !nextProjects.some((project) => project.id === projectId)) {
+        setActiveProjectId(null);
         setActiveListId(null);
+        listsRef.current = [];
+        setLists([]);
+      } else if (reloadLists && projectId) {
+        setListsEpoch((current) => current + 1);
       }
     } catch (error) {
       console.error("[todos] refresh failed", error);
@@ -104,17 +129,45 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [activeListId, activeProjectId]);
+  }, []);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    if (!activeProjectId) {
+      listsRef.current = [];
+      setLists([]);
+      return;
+    }
+    let cancelled = false;
+    void todoService
+      .getTaskLists(activeProjectId)
+      .then((nextLists) => {
+        if (!cancelled) {
+          listsRef.current = nextLists;
+          setLists(nextLists);
+          const listId = activeListIdRef.current;
+          if (listId && !nextLists.some((list) => list.id === listId)) {
+            setActiveListId(null);
+          }
+        }
+      })
+      .catch((error) => {
+        console.error("[todos] list load failed", error);
+        toast.error(getErrorMessage(error, "Could not load task lists."));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeProjectId, listsEpoch]);
+
   const createProject = useCallback(
     async (input: ProjectInput) => {
       try {
         const created = await todoService.createProject(input);
-        await refresh();
+        setProjects((current) => [...current, created]);
         toast.success("Project created");
         return created;
       } catch (error) {
@@ -123,14 +176,16 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    [refresh]
+    []
   );
 
   const updateProject = useCallback(
     async (id: string, input: Partial<ProjectInput>) => {
       try {
         const updated = await todoService.updateProject(id, input);
-        await refresh();
+        setProjects((current) =>
+          current.map((project) => (project.id === id ? updated : project))
+        );
         toast.success("Project updated");
         return updated;
       } catch (error) {
@@ -139,34 +194,60 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    [refresh]
+    []
   );
 
   const deleteProject = useCallback(
     async (id: string) => {
       try {
         await todoService.deleteProject(id);
-        if (activeProjectId === id) {
+        if (activeProjectIdRef.current === id) {
           setActiveProjectId(null);
           setActiveListId(null);
         }
-        await refresh();
+        setProjects((current) => current.filter((project) => project.id !== id));
+        const remainingLists = listsRef.current.filter((list) => list.projectId !== id);
+        const removedListIds = new Set(
+          listsRef.current.filter((list) => list.projectId === id).map((list) => list.id)
+        );
+        listsRef.current = remainingLists;
+        setLists(remainingLists);
+        if (removedListIds.size > 0) {
+          applyTodos(todosRef.current.filter((todo) => !removedListIds.has(todo.listId)));
+        } else {
+          const nextTodos = await todoService.getAll();
+          applyTodos(nextTodos);
+        }
         toast.success("Project deleted");
         return true;
       } catch (error) {
         console.error("[todos] delete project failed", error);
         toast.error(getErrorMessage(error, "Could not delete project."));
+        await refresh(true);
         return false;
       }
     },
-    [activeProjectId, refresh]
+    [applyTodos, refresh]
   );
 
   const createTaskList = useCallback(
     async (projectId: string, input: TaskListInput) => {
       try {
         const created = await todoService.createTaskList(projectId, input);
-        await refresh();
+        if (activeProjectIdRef.current === projectId) {
+          setLists((current) => {
+            const nextLists = [...current, created];
+            listsRef.current = nextLists;
+            return nextLists;
+          });
+        }
+        setProjects((current) =>
+          current.map((project) =>
+            project.id === projectId
+              ? { ...project, listCount: project.listCount + 1 }
+              : project
+          )
+        );
         toast.success("Task list created");
         return created;
       } catch (error) {
@@ -175,14 +256,18 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    [refresh]
+    []
   );
 
   const updateTaskList = useCallback(
     async (id: string, input: Partial<TaskListInput>) => {
       try {
         const updated = await todoService.updateTaskList(id, input);
-        await refresh();
+        setLists((current) => {
+          const nextLists = current.map((list) => (list.id === id ? updated : list));
+          listsRef.current = nextLists;
+          return nextLists;
+        });
         toast.success("Task list updated");
         return updated;
       } catch (error) {
@@ -191,33 +276,60 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    [refresh]
+    []
   );
 
   const deleteTaskList = useCallback(
     async (id: string) => {
       try {
+        const existing = listsRef.current.find((list) => list.id === id);
         await todoService.deleteTaskList(id);
-        if (activeListId === id) {
+        if (activeListIdRef.current === id) {
           setActiveListId(null);
         }
-        await refresh();
+        setLists((current) => {
+          const nextLists = current.filter((list) => list.id !== id);
+          listsRef.current = nextLists;
+          return nextLists;
+        });
+        applyTodos(todosRef.current.filter((todo) => todo.listId !== id));
+        if (existing) {
+          setProjects((current) =>
+            current.map((project) =>
+              project.id === existing.projectId
+                ? {
+                    ...project,
+                    listCount: Math.max(0, project.listCount - 1),
+                    taskCount: Math.max(0, project.taskCount - existing.taskCount),
+                    completedCount: Math.max(
+                      0,
+                      project.completedCount - existing.completedCount
+                    ),
+                  }
+                : project
+            )
+          );
+        } else {
+          await syncProjects();
+        }
         toast.success("Task list deleted");
         return true;
       } catch (error) {
         console.error("[todos] delete list failed", error);
         toast.error(getErrorMessage(error, "Could not delete task list."));
+        await refresh(true);
         return false;
       }
     },
-    [activeListId, refresh]
+    [applyTodos, refresh, syncProjects]
   );
 
   const createTodo = useCallback(
     async (input: TodoInput) => {
       try {
         const created = await todoService.create(input);
-        await refresh();
+        applyTodos([created, ...todosRef.current]);
+        await syncProjects();
         toast.success("Task created");
         return created;
       } catch (error) {
@@ -226,14 +338,15 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    [refresh]
+    [applyTodos, syncProjects]
   );
 
   const updateTodo = useCallback(
     async (id: string, input: Partial<TodoInput>) => {
       try {
         const updated = await todoService.update(id, input);
-        await refresh();
+        applyTodos(todosRef.current.map((todo) => (todo.id === id ? updated : todo)));
+        await syncProjects();
         toast.success("Task updated");
         return updated;
       } catch (error) {
@@ -242,14 +355,15 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    [refresh]
+    [applyTodos, syncProjects]
   );
 
   const deleteTodo = useCallback(
     async (id: string) => {
       try {
         await todoService.remove(id);
-        await refresh();
+        applyTodos(todosRef.current.filter((todo) => todo.id !== id));
+        await syncProjects();
         toast.success("Task deleted");
         return true;
       } catch (error) {
@@ -258,47 +372,52 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         return false;
       }
     },
-    [refresh]
+    [applyTodos, syncProjects]
   );
 
   const toggleTodo = useCallback(
     async (id: string) => {
       try {
-        await todoService.toggle(id);
-        await refresh();
+        const updated = await todoService.toggle(id);
+        applyTodos(todosRef.current.map((todo) => (todo.id === id ? updated : todo)));
+        await syncProjects();
       } catch (error) {
         console.error("[todos] toggle failed", error);
         toast.error(getErrorMessage(error, "Could not update task status."));
       }
     },
-    [refresh]
+    [applyTodos, syncProjects]
   );
 
   const clearCompleted = useCallback(async () => {
     try {
       await todoService.clearCompleted();
-      await refresh();
+      applyTodos(todosRef.current.filter((todo) => !todo.completed));
+      await syncProjects();
       toast.success("Completed tasks cleared");
       return true;
     } catch (error) {
       console.error("[todos] clear completed failed", error);
       toast.error(getErrorMessage(error, "Could not clear completed tasks."));
+      await refresh(true);
       return false;
     }
-  }, [refresh]);
+  }, [applyTodos, refresh, syncProjects]);
 
   const clearAll = useCallback(async () => {
     try {
       await todoService.clearAll();
-      await refresh();
+      applyTodos([]);
+      await syncProjects();
       toast.success("All tasks cleared");
       return true;
     } catch (error) {
       console.error("[todos] clear all failed", error);
       toast.error(getErrorMessage(error, "Could not clear tasks."));
+      await refresh(true);
       return false;
     }
-  }, [refresh]);
+  }, [applyTodos, refresh, syncProjects]);
 
   const value = useMemo(
     () => ({

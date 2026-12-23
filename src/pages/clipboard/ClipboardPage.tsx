@@ -1,13 +1,19 @@
-import { useMemo, useState, type RefObject } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
+import { toast } from "sonner";
 import { ClipboardFilterBar } from "./components/ClipboardFilterBar";
 import { ClipboardItemCard } from "./components/ClipboardItemCard";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SearchBar } from "../../components/ui/SearchBar";
-import { queryClipboardItems } from "./services/clipboardService";
+import { clipboardService, queryClipboardItems } from "./services/clipboardService";
 import { patchAppSession } from "../../session/sessionClient";
 import { useClipboard } from "./store/ClipboardProvider";
 import { clipboardUi } from "./session";
-import type { ClipboardFilter, ClipboardSort } from "./types/clipboard";
+import type {
+  ClipboardFilter,
+  ClipboardItemSummary,
+  ClipboardSort,
+} from "./types/clipboard";
+import { getErrorMessage } from "../../utils/errors";
 
 interface ClipboardPageProps {
   searchRef: RefObject<HTMLInputElement | null>;
@@ -25,6 +31,7 @@ export function ClipboardPage({ searchRef }: ClipboardPageProps) {
   const [search, setSearchState] = useState(clipboardUi.search);
   const [filter, setFilterState] = useState<ClipboardFilter>(clipboardUi.filter);
   const [sort, setSortState] = useState<ClipboardSort>(clipboardUi.sort);
+  const [searchResults, setSearchResults] = useState<ClipboardItemSummary[] | null>(null);
 
   const setSearch = (value: string) => {
     clipboardUi.search = value;
@@ -42,9 +49,39 @@ export function ClipboardPage({ searchRef }: ClipboardPageProps) {
     patchAppSession({ clipboard: { ...clipboardUi, sort: value } });
   };
 
+  useEffect(() => {
+    const query = search.trim();
+    if (!query) {
+      setSearchResults(null);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void clipboardService
+        .search(query)
+        .then((next) => {
+          if (!cancelled) {
+            setSearchResults(next);
+          }
+        })
+        .catch((error) => {
+          console.error("[clipboard] search failed", error);
+          if (!cancelled) {
+            toast.error(getErrorMessage(error, "Could not search clipboard history."));
+          }
+        });
+    }, 150);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search, items]);
+
   const visible = useMemo(
-    () => queryClipboardItems(items, { search, filter, sort }),
-    [items, search, filter, sort]
+    () => queryClipboardItems(searchResults ?? items, { filter, sort }),
+    [items, searchResults, filter, sort]
   );
 
   return (

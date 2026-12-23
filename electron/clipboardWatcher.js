@@ -7,7 +7,7 @@ const POLL_MS = 400;
 let timer = null;
 /** @type {string | null} */
 let lastText = null;
-/** @type {((itemsChanged: boolean) => void) | null} */
+/** @type {((change: { item: object | null, removedIds: string[] }) => void) | null} */
 let onChanged = null;
 
 function readClipboardText() {
@@ -25,8 +25,7 @@ function handleClipboardText(text) {
   }
 
   lastText = text;
-  const item = recordExternalClipboardCopy(text);
-  return Boolean(item);
+  return recordExternalClipboardCopy(text);
 }
 
 export function startClipboardWatcher(listener) {
@@ -40,8 +39,8 @@ export function startClipboardWatcher(listener) {
   timer = setInterval(() => {
     try {
       const changed = handleClipboardText(readClipboardText());
-      if (changed) {
-        onChanged?.(true);
+      if (changed?.item) {
+        onChanged?.(changed);
       }
     } catch (error) {
       console.error("[clipboard] watch failed", error);

@@ -3,6 +3,7 @@ import { getDb, schedulePersist } from "./connection.js";
 
 const MAX_CONTENT_LENGTH = 200_000;
 const MAX_TITLE_LENGTH = 80;
+const PREVIEW_SOURCE_LENGTH = 2000;
 
 function nowIso() {
   return new Date().toISOString();
@@ -44,11 +45,29 @@ function normalizeContent(content) {
   return next;
 }
 
+function previewMarkdownContent(content, max = 220) {
+  const compact = String(content || "").replace(/\s+/g, " ").trim();
+  if (compact.length <= max) {
+    return compact;
+  }
+  return `${compact.slice(0, max)}…`;
+}
+
 function mapRow(row) {
   return {
     id: row.id,
     title: row.title,
     content: row.content,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapSummary(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    preview: previewMarkdownContent(row.content),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -79,6 +98,15 @@ export function getAllMarkdownDocuments() {
   return queryAll(
     `SELECT * FROM markdown_documents ORDER BY updated_at DESC`
   ).map(mapRow);
+}
+
+export function getMarkdownSummaries() {
+  return queryAll(
+    `SELECT id, title, substr(content, 1, ?) AS content, created_at, updated_at
+     FROM markdown_documents
+     ORDER BY updated_at DESC`,
+    [PREVIEW_SOURCE_LENGTH]
+  ).map(mapSummary);
 }
 
 export function getMarkdownDocumentById(id) {

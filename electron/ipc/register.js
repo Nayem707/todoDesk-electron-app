@@ -85,19 +85,58 @@ export function registerIpcHandlers(getMainWindow) {
   handle("session:get", () => getSession());
   handle("session:patch", (patch) => patchSession(patch));
 
-  handle("clipboard:getAll", () => clipboardRepository.getAllClipboardItems());
+  handle("clipboard:getAll", () => clipboardRepository.getClipboardSummaries());
+  handle("clipboard:search", (query) => {
+    if (query != null && typeof query !== "string") {
+      throw new Error("Invalid clipboard search.");
+    }
+    if (typeof query === "string" && query.length > 500) {
+      throw new Error("Invalid clipboard search.");
+    }
+    return clipboardRepository.searchClipboardSummaries(query ?? "");
+  });
+  handle("clipboard:getById", (id) => {
+    const item = clipboardRepository.getClipboardItemById(id);
+    if (!item) {
+      throw new Error("Clipboard item not found.");
+    }
+    return item;
+  });
   handle("clipboard:copyAgain", (id) => {
     const existing = clipboardRepository.getClipboardItemById(id);
     if (!existing) {
       throw new Error("Clipboard item not found.");
     }
     writeClipboardInternal(existing.content);
-    return clipboardRepository.copyClipboardItemAgain(id);
+    const result = clipboardRepository.copyClipboardItemAgain(id);
+    if (result.removedIds.length > 0) {
+      getMainWindow()?.webContents.send("clipboard:changed", result);
+    }
+    return result.item;
   });
   handle("clipboard:delete", (id) => clipboardRepository.deleteClipboardItem(id));
-  handle("clipboard:togglePin", (id) => clipboardRepository.toggleClipboardPin(id));
+  handle("clipboard:togglePin", (id) => {
+    const result = clipboardRepository.toggleClipboardPin(id);
+    if (!result.item) {
+      throw new Error("Clipboard item not found.");
+    }
+    if (result.removedIds.length > 0) {
+      getMainWindow()?.webContents.send("clipboard:changed", {
+        item: result.item,
+        removedIds: result.removedIds,
+      });
+    }
+    return result.item;
+  });
 
-  handle("markdown:getAll", () => markdownRepository.getAllMarkdownDocuments());
+  handle("markdown:getAll", () => markdownRepository.getMarkdownSummaries());
+  handle("markdown:getById", (id) => {
+    const document = markdownRepository.getMarkdownDocumentById(id);
+    if (!document) {
+      throw new Error("Markdown document not found.");
+    }
+    return document;
+  });
   handle("markdown:save", (input) => markdownRepository.saveMarkdownDocument(input));
   handle("markdown:delete", (id) => markdownRepository.deleteMarkdownDocument(id));
 

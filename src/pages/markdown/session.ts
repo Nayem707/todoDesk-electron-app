@@ -3,6 +3,8 @@ import { patchAppSession } from "../../session/sessionClient";
 export type MarkdownPane = "edit" | "preview";
 export type MarkdownScreen = "editor" | "list";
 
+const DRAFT_DEBOUNCE_MS = 400;
+
 export const markdownSession = {
   draft: "",
   draftId: null as string | null,
@@ -10,7 +12,9 @@ export const markdownSession = {
   pane: "edit" as MarkdownPane,
 };
 
-export function persistMarkdown() {
+let draftTimer: ReturnType<typeof setTimeout> | null = null;
+
+function writeMarkdownSession() {
   patchAppSession({
     markdown: {
       screen: markdownSession.screen,
@@ -19,6 +23,24 @@ export function persistMarkdown() {
       draft: markdownSession.draft,
     },
   });
+}
+
+export function persistMarkdown() {
+  if (draftTimer) {
+    clearTimeout(draftTimer);
+    draftTimer = null;
+  }
+  writeMarkdownSession();
+}
+
+export function scheduleMarkdownDraftPersist() {
+  if (draftTimer) {
+    clearTimeout(draftTimer);
+  }
+  draftTimer = setTimeout(() => {
+    draftTimer = null;
+    writeMarkdownSession();
+  }, DRAFT_DEBOUNCE_MS);
 }
 
 export function restoreMarkdownSession(input?: {

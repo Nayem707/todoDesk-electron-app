@@ -5,3 +5,11 @@ export interface MarkdownDocument {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface MarkdownDocumentSummary {
+  id: string;
+  title: string;
+  preview: string;
+  createdAt: string;
+  updatedAt: string;
+}

@@ -7,8 +7,15 @@ import type {
   AiStatus,
   AiStreamEvent,
 } from "../pages/assistant/types/ai";
-import type { ClipboardItem } from "../pages/clipboard/types/clipboard";
-import type { MarkdownDocument } from "../pages/markdown/types/markdown";
+import type {
+  ClipboardChange,
+  ClipboardItem,
+  ClipboardItemSummary,
+} from "../pages/clipboard/types/clipboard";
+import type {
+  MarkdownDocument,
+  MarkdownDocumentSummary,
+} from "../pages/markdown/types/markdown";
 import type { IpcResult } from "./app";
 import type { AppSettings } from "../pages/settings/types/settings";
 import type {
@@ -101,15 +108,18 @@ export interface SessionAPI {
 }
 
 export interface ClipboardAPI {
-  getItems: () => Promise<IpcResult<ClipboardItem[]>>;
-  copyAgain: (id: string) => Promise<IpcResult<ClipboardItem>>;
+  getItems: () => Promise<IpcResult<ClipboardItemSummary[]>>;
+  searchItems: (query: string) => Promise<IpcResult<ClipboardItemSummary[]>>;
+  getItem: (id: string) => Promise<IpcResult<ClipboardItem>>;
+  copyAgain: (id: string) => Promise<IpcResult<ClipboardItemSummary>>;
   deleteItem: (id: string) => Promise<IpcResult<{ id: string }>>;
-  togglePin: (id: string) => Promise<IpcResult<ClipboardItem>>;
-  onChanged: (callback: () => void) => () => void;
+  togglePin: (id: string) => Promise<IpcResult<ClipboardItemSummary>>;
+  onChanged: (callback: (change: ClipboardChange) => void) => () => void;
 }
 
 export interface MarkdownAPI {
-  getDocuments: () => Promise<IpcResult<MarkdownDocument[]>>;
+  getDocuments: () => Promise<IpcResult<MarkdownDocumentSummary[]>>;
+  getDocument: (id: string) => Promise<IpcResult<MarkdownDocument>>;
   saveDocument: (input: {
     id?: string | null;
     content: string;

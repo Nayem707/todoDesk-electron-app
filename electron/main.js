@@ -113,8 +113,8 @@ if (!gotLock) {
       await initDatabase();
       loadSession();
       registerIpcHandlers(getMainWindow);
-      startClipboardWatcher(() => {
-        getMainWindow()?.webContents.send("clipboard:changed");
+      startClipboardWatcher((change) => {
+        getMainWindow()?.webContents.send("clipboard:changed", change);
       });
       await createWindow();
     } catch (error) {

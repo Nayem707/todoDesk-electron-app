@@ -40,11 +40,13 @@ contextBridge.exposeInMainWorld("sessionAPI", {
 
 contextBridge.exposeInMainWorld("clipboardAPI", {
   getItems: () => invoke("clipboard:getAll"),
+  searchItems: (query) => invoke("clipboard:search", query),
+  getItem: (id) => invoke("clipboard:getById", id),
   copyAgain: (id) => invoke("clipboard:copyAgain", id),
   deleteItem: (id) => invoke("clipboard:delete", id),
   togglePin: (id) => invoke("clipboard:togglePin", id),
   onChanged: (callback) => {
-    const listener = () => callback();
+    const listener = (_event, change) => callback(change);
     ipcRenderer.on("clipboard:changed", listener);
     return () => ipcRenderer.removeListener("clipboard:changed", listener);
   },
@@ -52,6 +54,7 @@ contextBridge.exposeInMainWorld("clipboardAPI", {
 
 contextBridge.exposeInMainWorld("markdownAPI", {
   getDocuments: () => invoke("markdown:getAll"),
+  getDocument: (id) => invoke("markdown:getById", id),
   saveDocument: (input) => invoke("markdown:save", input),
   deleteDocument: (id) => invoke("markdown:delete", id),
 });

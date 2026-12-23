@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, type ComponentType } from "react";
 import { Gauge, Route, Search, Shield, type LucideIcon } from "lucide-react";
 import { PageFallback } from "../../../navigation/PageFallback";
+import { RouteErrorBoundary } from "../../../navigation/RouteErrorBoundary";
 import { patchAppSession } from "../../../session/sessionClient";
 import type { WebAnalyzeToolId } from "../../../types/session";
 import { cn } from "../../../utils/cn";
@@ -109,7 +110,9 @@ export function WebAnalyzePage() {
         </div>
       </div>
 
-      <Suspense fallback={<PageFallback />}>{ActiveTool && <ActiveTool />}</Suspense>
+      <RouteErrorBoundary key={tool}>
+        <Suspense fallback={<PageFallback />}>{ActiveTool && <ActiveTool />}</Suspense>
+      </RouteErrorBoundary>
     </div>
   );
 }

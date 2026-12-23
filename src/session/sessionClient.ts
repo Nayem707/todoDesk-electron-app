@@ -8,6 +8,7 @@ export { isAppView as isValidView };
 let cache: AppSession | null = null;
 /** Blocks writes until App has finished applying the loaded session. */
 let allowPersist = false;
+let patchSeq = 0;
 
 function api() {
   if (!window.sessionAPI) {
@@ -60,9 +61,13 @@ export function patchAppSession(patch: SessionPatch) {
     }
   }
   cache = next;
+  const seq = ++patchSeq;
   void api()
     .patch(patch)
     .then((result) => {
+      if (seq !== patchSeq) {
+        return;
+      }
       if (result?.ok && result.data) {
         cache = result.data;
       }
