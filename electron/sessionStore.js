@@ -19,11 +19,17 @@ const DEFAULT_SESSION = {
   webScanner: { url: "", pane: "scan" },
   webAudit: { url: "", pane: "audit" },
   traceroute: { url: "", pane: "trace" },
+  seoToolkit: { url: "", pane: "sitemap" },
   scanner: { pane: "scan" },
   clipboard: { search: "", filter: "all", sort: "lastCopiedDesc" },
   markdown: { screen: "editor", activeId: null, pane: "edit", draft: "" },
   quiz: { view: "dashboard" },
   assistant: { conversationId: null },
+  bgRemove: {
+    background: "transparent",
+    color: "#ffffff",
+    previewMode: "result",
+  },
 };
 
 /** @type {typeof DEFAULT_SESSION} */

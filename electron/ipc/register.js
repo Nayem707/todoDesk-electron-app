@@ -10,6 +10,8 @@ import * as tracerouteService from "../traceroute/tracerouteService.js";
 import * as quizService from "../quiz/quizService.js";
 import * as scannerService from "../scanner/scannerService.js";
 import * as webScannerService from "../webScanner/webScannerService.js";
+import * as bgRemoveService from "../bgRemove/bgRemoveService.js";
+import * as seoToolkitService from "../seoToolkit/seoToolkitService.js";
 import { getSession, patchSession } from "../sessionStore.js";
 import { writeClipboardInternal } from "../clipboardWatcher.js";
 
@@ -198,6 +200,8 @@ export function registerIpcHandlers(getMainWindow) {
   registerTracerouteHandlers(handleTrusted);
   registerQuizHandlers(handleTrusted);
   registerScannerHandlers(handleTrusted, getMainWindow);
+  registerBgRemoveHandlers(handleTrusted, getMainWindow);
+  registerSeoToolkitHandlers(handleTrusted);
 }
 
 /** Handlers that drive a real browser only accept requests from the app's own window. */
@@ -397,4 +401,112 @@ function registerScannerHandlers(handleTrusted, getMainWindow) {
       },
     });
   });
+}
+
+function registerBgRemoveHandlers(handleTrusted, getMainWindow) {
+  handleTrusted("bgRemove:getStatus", () => bgRemoveService.getStatus());
+  handleTrusted("bgRemove:downloadModel", (event) =>
+    bgRemoveService.downloadModel({
+      emit: (payload) => {
+        if (!event.sender.isDestroyed()) {
+          event.sender.send("bgRemove:modelProgress", payload);
+        }
+      },
+    })
+  );
+  handleTrusted("bgRemove:cancelDownload", () => bgRemoveService.cancelDownload());
+  handleTrusted("bgRemove:pickImages", () => bgRemoveService.pickImages(getMainWindow()));
+  handleTrusted("bgRemove:pickBackgroundImage", () =>
+    bgRemoveService.pickBackgroundImage(getMainWindow())
+  );
+  handleTrusted("bgRemove:importDropped", (_event, input) =>
+    bgRemoveService.importDroppedImage(input)
+  );
+  handleTrusted("bgRemove:loadImage", (_event, filePath) => {
+    if (typeof filePath !== "string" || !filePath || filePath.length > 4096) {
+      throw new Error("Invalid image path.");
+    }
+    return bgRemoveService.loadImage(filePath);
+  });
+  handleTrusted("bgRemove:process", (event, sourcePath, requestId) => {
+    if (!isValidRequestId(requestId)) {
+      throw new Error("Invalid request.");
+    }
+    if (typeof sourcePath !== "string" || !sourcePath || sourcePath.length > 4096) {
+      throw new Error("Invalid image path.");
+    }
+    const cancelOnClose = () => bgRemoveService.cancelProcess(requestId);
+    event.sender.once("destroyed", cancelOnClose);
+    return bgRemoveService
+      .processImage(sourcePath, {
+        requestId,
+        emit: (payload) => {
+          if (!event.sender.isDestroyed()) {
+            event.sender.send("bgRemove:progress", payload);
+          }
+        },
+      })
+      .finally(() => {
+        event.sender.removeListener("destroyed", cancelOnClose);
+      });
+  });
+  handleTrusted("bgRemove:cancel", (_event, requestId) =>
+    bgRemoveService.cancelProcess(typeof requestId === "string" ? requestId : null)
+  );
+  handleTrusted("bgRemove:previewCompose", (_event, input) =>
+    bgRemoveService.previewCompose(input)
+  );
+  handleTrusted("bgRemove:export", (_event, input) =>
+    bgRemoveService.exportImage(getMainWindow(), input)
+  );
+}
+
+function registerSeoToolkitHandlers(handleTrusted) {
+  handleTrusted("seoToolkit:getHistory", () => seoToolkitService.listReports());
+  handleTrusted("seoToolkit:get", (_event, id) => seoToolkitService.getReport(id));
+  handleTrusted("seoToolkit:delete", (_event, id) => seoToolkitService.deleteReport(id));
+  handleTrusted("seoToolkit:export", (_event, id, format) => seoToolkitService.exportReport(id, format));
+  handleTrusted("seoToolkit:cancel", (_event, requestId) =>
+    seoToolkitService.cancelRun(typeof requestId === "string" ? requestId : null)
+  );
+  handleTrusted("seoToolkit:start", (event, input, requestId) => {
+    if (!isValidRequestId(requestId)) {
+      throw new Error("Invalid request.");
+    }
+    if (!input || typeof input !== "object") {
+      throw new Error("Invalid SEO scan request.");
+    }
+    const cancelOnClose = () => seoToolkitService.cancelRun(requestId);
+    event.sender.once("destroyed", cancelOnClose);
+    return seoToolkitService
+      .startRun(input, {
+        requestId,
+        emit: (payload) => {
+          if (!event.sender.isDestroyed()) {
+            event.sender.send("seoToolkit:progress", payload);
+          }
+        },
+      })
+      .finally(() => {
+        event.sender.removeListener("destroyed", cancelOnClose);
+      });
+  });
+  handleTrusted("seoToolkit:gscStatus", () => seoToolkitService.getGscStatus());
+  handleTrusted("seoToolkit:gscSaveConfig", (_event, input) => seoToolkitService.saveGoogleConfig(input));
+  handleTrusted("seoToolkit:gscConnect", () => seoToolkitService.connectGoogle());
+  handleTrusted("seoToolkit:gscDisconnect", () => seoToolkitService.disconnectGoogle());
+  handleTrusted("seoToolkit:gscSites", () => seoToolkitService.listSites());
+  handleTrusted("seoToolkit:gscSitemaps", (_event, siteUrl) => seoToolkitService.listSitemaps(siteUrl));
+  handleTrusted("seoToolkit:gscSubmitSitemap", (_event, siteUrl, feedpath) =>
+    seoToolkitService.submitSitemap(siteUrl, feedpath)
+  );
+  handleTrusted("seoToolkit:gscDeleteSitemap", (_event, siteUrl, feedpath) =>
+    seoToolkitService.deleteSitemap(siteUrl, feedpath)
+  );
+  handleTrusted("seoToolkit:gscInspect", (_event, siteUrl, inspectionUrl) =>
+    seoToolkitService.inspectUrl(siteUrl, inspectionUrl)
+  );
+  handleTrusted("seoToolkit:gscAnalytics", (_event, siteUrl, input) =>
+    seoToolkitService.searchAnalytics(siteUrl, input)
+  );
 }

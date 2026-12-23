@@ -21,6 +21,7 @@ export type AppView =
   | "assistant"
   | "webAnalyze"
   | "scanner"
+  | "bgRemove"
   | "quiz"
   | "settings";
 

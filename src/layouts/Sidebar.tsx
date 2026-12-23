@@ -1,5 +1,6 @@
 import {
   ClipboardList,
+  Eraser,
   FileText,
   GraduationCap,
   ListTodo,
@@ -25,6 +26,7 @@ const NAV: { id: AppView; label: string; icon: typeof ListTodo }[] = [
   { id: "assistant", label: "Assistant", icon: Sparkles },
   { id: "webAnalyze", label: "Web Analyze", icon: ScanSearch },
   { id: "scanner", label: "Scanner", icon: Shield },
+  { id: "bgRemove", label: "BG Remover", icon: Eraser },
   { id: "quiz", label: "Quiz", icon: GraduationCap },
 ];
 

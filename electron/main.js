@@ -11,6 +11,8 @@ import { shutdown as shutdownTraceroute } from "./traceroute/tracerouteService.j
 import { shutdown as shutdownQuiz } from "./quiz/quizService.js";
 import { shutdown as shutdownScanner } from "./scanner/scannerService.js";
 import { shutdown as shutdownWebScanner } from "./webScanner/webScannerService.js";
+import { shutdown as shutdownBgRemove } from "./bgRemove/bgRemoveService.js";
+import { shutdown as shutdownSeoToolkit } from "./seoToolkit/seoToolkitService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -141,6 +143,8 @@ app.on("before-quit", () => {
   shutdownQuiz();
   shutdownScanner();
   shutdownWebScanner();
+  shutdownBgRemove();
+  shutdownSeoToolkit();
   flushSession();
   if (mainWindow) {
     saveWindowState(mainWindow);

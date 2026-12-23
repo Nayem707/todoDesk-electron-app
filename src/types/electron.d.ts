@@ -49,6 +49,8 @@ import type {
 } from "./scanner";
 import type { TraceProgressEvent, TraceRecord, TraceResponse, TraceSummary } from "./traceroute";
 import type { WebAudit, WebAuditProgressEvent, WebAuditResult, WebAuditSummary } from "./webAudit";
+import type { BgRemoveAPI } from "./bgRemove";
+import type { SeoToolkitAPI } from "./seoToolkit";
 import type { AppSession, SessionPatch } from "./session";
 import type {
   WebScan,
@@ -243,9 +245,11 @@ declare global {
     aiAPI: AiAPI;
     webScannerAPI: WebScannerAPI;
     webAuditAPI: WebAuditAPI;
+    seoToolkitAPI: SeoToolkitAPI;
     tracerouteAPI: TracerouteAPI;
     quizAPI: QuizAPI;
     scannerAPI: ScannerAPI;
+    bgRemoveAPI: BgRemoveAPI;
     windowAPI: WindowAPI;
   }
 }

@@ -1,8 +1,9 @@
 import { useState, type ComponentType } from "react";
-import { Gauge, Route, Shield, type LucideIcon } from "lucide-react";
+import { Gauge, Route, Search, Shield, type LucideIcon } from "lucide-react";
 import { patchAppSession } from "../session/sessionClient";
 import type { WebAnalyzeToolId } from "../types/session";
 import { cn } from "../utils/cn";
+import { SeoToolkitPage } from "./SeoToolkitPage";
 import { TraceroutePage } from "./TraceroutePage";
 import { WebAuditPage } from "./WebAuditPage";
 import { WebScannerPage } from "./WebScannerPage";
@@ -38,13 +39,20 @@ const TOOLS: {
     description: "See the journey from your computer to any destination.",
     component: TraceroutePage,
   },
+  {
+    id: "seoToolkit",
+    label: "SEO Toolkit",
+    icon: Search,
+    description: "Sitemaps, site crawl, SEO reports, and Google Search Console.",
+    component: SeoToolkitPage,
+  },
 ];
 
 /** Remembered across navigation / app restarts so returning to Web Analyze reopens the last tool. */
 let lastTool: WebAnalyzeTool = "webScanner";
 
 export function restoreWebAnalyzeTool(tool?: string | null) {
-  if (tool === "webScanner" || tool === "webAudit" || tool === "traceroute") {
+  if (tool === "webScanner" || tool === "webAudit" || tool === "traceroute" || tool === "seoToolkit") {
     lastTool = tool;
   }
 }

@@ -606,6 +606,35 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 18,
+    name: "create-seo-toolkit-history",
+    up(db) {
+      db.run(`
+        CREATE TABLE IF NOT EXISTS seo_toolkit_runs (
+          id TEXT PRIMARY KEY,
+          url TEXT NOT NULL,
+          title TEXT NOT NULL DEFAULT '',
+          kind TEXT NOT NULL DEFAULT 'sitemap',
+          status TEXT NOT NULL
+            CHECK (status IN ('completed', 'failed')),
+          error_code TEXT,
+          error_message TEXT,
+          overall_score INTEGER,
+          critical_count INTEGER NOT NULL DEFAULT 0,
+          warning_count INTEGER NOT NULL DEFAULT 0,
+          report TEXT,
+          duration_ms INTEGER,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+      `);
+      db.run(`
+        CREATE INDEX IF NOT EXISTS idx_seo_toolkit_runs_created
+          ON seo_toolkit_runs(created_at);
+      `);
+    },
+  },
 ];
 
 /**

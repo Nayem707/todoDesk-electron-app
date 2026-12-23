@@ -1,7 +1,7 @@
 import type { ClipboardFilter, ClipboardSort } from "./clipboard";
 import type { AppView, TodoListFilter, TodoScreen } from "./todo";
 
-export type WebAnalyzeToolId = "webScanner" | "webAudit" | "traceroute";
+export type WebAnalyzeToolId = "webScanner" | "webAudit" | "traceroute" | "seoToolkit";
 
 export interface AppSession {
   version: number;
@@ -18,6 +18,7 @@ export interface AppSession {
   webScanner: { url: string; pane: string };
   webAudit: { url: string; pane: string };
   traceroute: { url: string; pane: string };
+  seoToolkit: { url: string; pane: string };
   scanner: { pane: string };
   clipboard: { search: string; filter: ClipboardFilter; sort: ClipboardSort };
   markdown: {
@@ -28,6 +29,11 @@ export interface AppSession {
   };
   quiz: { view: string };
   assistant: { conversationId: string | null };
+  bgRemove: {
+    background: "transparent" | "white" | "black" | "color" | "image";
+    color: string;
+    previewMode: "original" | "result" | "sideBySide" | "slider";
+  };
 }
 
 export type SessionPatch = {

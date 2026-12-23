@@ -47,6 +47,11 @@ const QuizPage = lazy(() =>
 const ScannerPage = lazy(() =>
   import("./pages/ScannerPage").then((module) => ({ default: module.ScannerPage }))
 );
+const BackgroundRemoverPage = lazy(() =>
+  import("./pages/BackgroundRemoverPage").then((module) => ({
+    default: module.BackgroundRemoverPage,
+  }))
+);
 const SettingsPage = lazy(() =>
   import("./pages/SettingsPage").then((module) => ({ default: module.SettingsPage }))
 );
@@ -96,6 +101,8 @@ function AppFrame() {
           { restoreTracerouteSession },
           { restoreMalwareScannerSession },
           { restoreQuizSession },
+          { restoreBgRemoveSession },
+          { restoreSeoToolkitSession },
         ] = await Promise.all([
           import("./pages/ClipboardPage"),
           import("./pages/MarkdownPage"),
@@ -106,6 +113,8 @@ function AppFrame() {
           import("./hooks/useTraceroute"),
           import("./hooks/useScanner"),
           import("./pages/QuizPage"),
+          import("./hooks/useBackgroundRemover"),
+          import("./hooks/useSeoToolkit"),
         ]);
         restoreClipboardSession(session.clipboard);
         restoreMarkdownSession(session.markdown);
@@ -116,6 +125,8 @@ function AppFrame() {
         restoreTracerouteSession(session.traceroute);
         restoreMalwareScannerSession(session.scanner);
         restoreQuizSession(session.quiz);
+        restoreBgRemoveSession(session.bgRemove);
+        restoreSeoToolkitSession(session.seoToolkit);
 
         const nextView = isValidView(session.view) ? session.view : "todo";
         setViewState(nextView);
@@ -237,6 +248,9 @@ function AppFrame() {
     }
     if (view === "scanner") {
       return <ScannerPage />;
+    }
+    if (view === "bgRemove") {
+      return <BackgroundRemoverPage />;
     }
     return (
       <TodoPage

@@ -9,6 +9,7 @@ const VIEWS: AppView[] = [
   "assistant",
   "webAnalyze",
   "scanner",
+  "bgRemove",
   "quiz",
   "settings",
 ];

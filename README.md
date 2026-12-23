@@ -2,7 +2,7 @@
 
 TodoDesk is a desktop todo application. It runs as a native window on Windows, macOS, and Linux. Tasks are stored on your computer, not in the cloud.
 
-You can create, edit, complete, search, filter, and sort tasks. Each task can have a priority, due date, description, and tags. The app also includes an overview, a clipboard history manager, a Markdown editor with live preview, a local AI assistant, settings, light/dark theme, and a custom title bar (minimize, maximize, close).
+You can create, edit, complete, search, filter, and sort tasks. Each task can have a priority, due date, description, and tags. The app also includes an overview, a clipboard history manager, a Markdown editor with live preview, a local AI assistant, web analyze tools (scanner, audit, traceroute, SEO Toolkit), malware scanner, quiz, a local background remover (U²-Net / ONNX), settings, light/dark theme, and a custom title bar (minimize, maximize, close).
 
 This README is written for beginners. You do not need prior Electron experience to follow the setup steps.
 

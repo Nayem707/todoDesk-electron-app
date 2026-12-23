@@ -104,6 +104,30 @@ contextBridge.exposeInMainWorld("webAuditAPI", {
   },
 });
 
+contextBridge.exposeInMainWorld("seoToolkitAPI", {
+  start: (input, requestId) => invoke("seoToolkit:start", input, requestId),
+  cancel: (requestId) => invoke("seoToolkit:cancel", requestId),
+  getHistory: () => invoke("seoToolkit:getHistory"),
+  getReport: (id) => invoke("seoToolkit:get", id),
+  deleteReport: (id) => invoke("seoToolkit:delete", id),
+  exportReport: (id, format) => invoke("seoToolkit:export", id, format),
+  gscStatus: () => invoke("seoToolkit:gscStatus"),
+  gscSaveConfig: (input) => invoke("seoToolkit:gscSaveConfig", input),
+  gscConnect: () => invoke("seoToolkit:gscConnect"),
+  gscDisconnect: () => invoke("seoToolkit:gscDisconnect"),
+  gscSites: () => invoke("seoToolkit:gscSites"),
+  gscSitemaps: (siteUrl) => invoke("seoToolkit:gscSitemaps", siteUrl),
+  gscSubmitSitemap: (siteUrl, feedpath) => invoke("seoToolkit:gscSubmitSitemap", siteUrl, feedpath),
+  gscDeleteSitemap: (siteUrl, feedpath) => invoke("seoToolkit:gscDeleteSitemap", siteUrl, feedpath),
+  gscInspect: (siteUrl, inspectionUrl) => invoke("seoToolkit:gscInspect", siteUrl, inspectionUrl),
+  gscAnalytics: (siteUrl, input) => invoke("seoToolkit:gscAnalytics", siteUrl, input),
+  onProgress: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("seoToolkit:progress", listener);
+    return () => ipcRenderer.removeListener("seoToolkit:progress", listener);
+  },
+});
+
 contextBridge.exposeInMainWorld("tracerouteAPI", {
   start: (target, requestId) => invoke("traceroute:start", target, requestId),
   cancel: (requestId) => invoke("traceroute:cancel", requestId),
@@ -166,6 +190,30 @@ contextBridge.exposeInMainWorld("scannerAPI", {
     const listener = (_event, payload) => callback(payload);
     ipcRenderer.on("scanner:progress", listener);
     return () => ipcRenderer.removeListener("scanner:progress", listener);
+  },
+});
+
+contextBridge.exposeInMainWorld("bgRemoveAPI", {
+  getStatus: () => invoke("bgRemove:getStatus"),
+  downloadModel: () => invoke("bgRemove:downloadModel"),
+  cancelDownload: () => invoke("bgRemove:cancelDownload"),
+  pickImages: () => invoke("bgRemove:pickImages"),
+  pickBackgroundImage: () => invoke("bgRemove:pickBackgroundImage"),
+  importDropped: (input) => invoke("bgRemove:importDropped", input),
+  loadImage: (filePath) => invoke("bgRemove:loadImage", filePath),
+  process: (sourcePath, requestId) => invoke("bgRemove:process", sourcePath, requestId),
+  cancel: (requestId) => invoke("bgRemove:cancel", requestId),
+  previewCompose: (input) => invoke("bgRemove:previewCompose", input),
+  exportImage: (input) => invoke("bgRemove:export", input),
+  onProgress: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("bgRemove:progress", listener);
+    return () => ipcRenderer.removeListener("bgRemove:progress", listener);
+  },
+  onModelProgress: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("bgRemove:modelProgress", listener);
+    return () => ipcRenderer.removeListener("bgRemove:modelProgress", listener);
   },
 });
 
