@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Minus, Square, X, Copy } from "lucide-react";
-import { windowService } from "../services/windowService";
+import { windowService } from "./windowService";
 import { cn } from "../utils/cn";
 
 export function TitleBar() {

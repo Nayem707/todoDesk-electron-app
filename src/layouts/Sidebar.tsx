@@ -9,8 +9,8 @@ import {
   Shield,
   Sparkles,
 } from "lucide-react";
-import { useClipboard } from "../store/ClipboardProvider";
-import { useTodos } from "../store/TodoProvider";
+import { useClipboard } from "../pages/clipboard/store/ClipboardProvider";
+import { useTodos } from "../pages/todo/store/TodoProvider";
 import type { AppView } from "../types/app";
 import { cn } from "../utils/cn";
 

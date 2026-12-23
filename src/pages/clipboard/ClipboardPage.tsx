@@ -3,9 +3,9 @@ import { ClipboardFilterBar } from "./components/ClipboardFilterBar";
 import { ClipboardItemCard } from "./components/ClipboardItemCard";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SearchBar } from "../../components/ui/SearchBar";
-import { queryClipboardItems } from "../../services/clipboardService";
+import { queryClipboardItems } from "./services/clipboardService";
 import { patchAppSession } from "../../session/sessionClient";
-import { useClipboard } from "../../store/ClipboardProvider";
+import { useClipboard } from "./store/ClipboardProvider";
 import type { ClipboardFilter, ClipboardSort } from "./types/clipboard";
 
 interface ClipboardPageProps {

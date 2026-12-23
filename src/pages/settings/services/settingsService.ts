@@ -1,5 +1,5 @@
-import type { AppSettings } from "../pages/settings/types/settings";
-import { unwrap } from "../utils/errors";
+import type { AppSettings } from "../types/settings";
+import { unwrap } from "../../../utils/errors";
 
 function api() {
   if (!window.settingsAPI) {

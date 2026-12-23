@@ -9,14 +9,14 @@ import {
 } from "react";
 import { toast, Toaster } from "sonner";
 import { AppShell } from "./layouts/AppShell";
-import { todoNav } from "./store/todoNav";
+import { todoNav } from "./pages/todo/store/todoNav";
 import { TodoModal } from "./pages/todo/components/TodoModal";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
-import { SettingsProvider, useSettings } from "./store/SettingsProvider";
-import { ClipboardProvider } from "./store/ClipboardProvider";
-import { TodoProvider, useTodos } from "./store/TodoProvider";
-import { applyTodoSession } from "./session/applySession";
+import { SettingsProvider, useSettings } from "./pages/settings/store/SettingsProvider";
+import { ClipboardProvider } from "./pages/clipboard/store/ClipboardProvider";
+import { TodoProvider, useTodos } from "./pages/todo/store/TodoProvider";
+import { applyTodoSession } from "./pages/todo/store/applySession";
 import {
   enableSessionPersistence,
   isValidView,

@@ -1,6 +1,6 @@
 import { Pin, PinOff, Trash2 } from "lucide-react";
 import type { ClipboardItem } from "../types/clipboard";
-import { previewClipboardContent } from "../../../services/clipboardService";
+import { previewClipboardContent } from "../services/clipboardService";
 import { cn } from "../../../utils/cn";
 import { formatDateTime } from "../../../utils/dates";
 

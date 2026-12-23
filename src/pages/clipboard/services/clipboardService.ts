@@ -1,5 +1,5 @@
-import type { ClipboardFilter, ClipboardItem, ClipboardSort } from "../pages/clipboard/types/clipboard";
-import { unwrap } from "../utils/errors";
+import type { ClipboardFilter, ClipboardItem, ClipboardSort } from "../types/clipboard";
+import { unwrap } from "../../../utils/errors";
 
 function api() {
   if (!window.clipboardAPI) {

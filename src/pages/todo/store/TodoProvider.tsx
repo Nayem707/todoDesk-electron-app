@@ -18,8 +18,8 @@ import type {
   TaskListInput,
   Todo,
   TodoInput,
-} from "../pages/todo/types/todo";
-import { getErrorMessage } from "../utils/errors";
+} from "../types/todo";
+import { getErrorMessage } from "../../../utils/errors";
 
 interface TodoContextValue {
   projects: Project[];

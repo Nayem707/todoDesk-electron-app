@@ -1,5 +1,5 @@
-import { setTodoNav } from "../store/todoNav";
-import type { AppSession } from "../types/session";
+import { setTodoNav } from "./todoNav";
+import type { AppSession } from "../../../types/session";
 
 /** Apply todo navigation before TodoPage mounts. Other features restore via their own exports called from App. */
 export function applyTodoSession(session: AppSession) {

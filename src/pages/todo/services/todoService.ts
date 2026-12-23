@@ -1,5 +1,5 @@
-import type { ProjectInput, TaskListInput, TodoInput } from "../pages/todo/types/todo";
-import { unwrap } from "../utils/errors";
+import type { ProjectInput, TaskListInput, TodoInput } from "../types/todo";
+import { unwrap } from "../../../utils/errors";
 
 function api() {
   if (!window.todoAPI) {

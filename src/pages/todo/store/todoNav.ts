@@ -1,5 +1,5 @@
-import { patchAppSession } from "../session/sessionClient";
-import type { TodoListFilter, TodoNavState } from "../pages/todo/types/todo";
+import { patchAppSession } from "../../../session/sessionClient";
+import type { TodoListFilter, TodoNavState } from "../types/todo";
 
 /** Remembered across sidebar switches and app restarts. */
 export const todoNav: TodoNavState = {
