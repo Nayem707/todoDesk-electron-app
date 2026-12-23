@@ -9,18 +9,18 @@ import {
   Plus,
   Sun,
 } from "lucide-react";
-import { FilterBar } from "../components/FilterBar";
-import { SearchBar } from "../components/SearchBar";
-import { Tabs, type TabItem } from "../components/Tabs";
-import { TodoList } from "../components/TodoList";
-import { useTodos } from "../store/TodoProvider";
+import { FilterBar } from "../../components/FilterBar";
+import { SearchBar } from "../../components/SearchBar";
+import { Tabs, type TabItem } from "../../components/Tabs";
+import { TodoList } from "../../components/TodoList";
+import { useTodos } from "../../store/TodoProvider";
 import type {
   FilterOption,
   SortOption,
   Todo,
   TodoListFilter,
-} from "../types/todo";
-import { countForView, queryTodos } from "../utils/todoFilters";
+} from "../../types/todo";
+import { countForView, queryTodos } from "../../utils/todoFilters";
 
 const LIST_TABS: {
   id: TodoListFilter;

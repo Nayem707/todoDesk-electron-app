@@ -12,17 +12,17 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
-import { EmptyState } from "../components/EmptyState";
-import { Tabs } from "../components/Tabs";
+import { EmptyState } from "../../components/EmptyState";
+import { Tabs } from "../../components/Tabs";
 import {
   markdownService,
   previewMarkdownContent,
-} from "../services/markdownService";
-import { patchAppSession } from "../session/sessionClient";
-import type { MarkdownDocument } from "../types/markdown";
-import { cn } from "../utils/cn";
-import { formatDateTime } from "../utils/dates";
-import { getErrorMessage } from "../utils/errors";
+} from "../../services/markdownService";
+import { patchAppSession } from "../../session/sessionClient";
+import type { MarkdownDocument } from "../../types/markdown";
+import { cn } from "../../utils/cn";
+import { formatDateTime } from "../../utils/dates";
+import { getErrorMessage } from "../../utils/errors";
 
 type Pane = "edit" | "preview";
 type Screen = "editor" | "list";

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ConfirmDialog } from "../components/ConfirmDialog";
-import { useSettings } from "../store/SettingsProvider";
-import { useTodos } from "../store/TodoProvider";
-import type { ThemePreference } from "../types/todo";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { useSettings } from "../../store/SettingsProvider";
+import { useTodos } from "../../store/TodoProvider";
+import type { ThemePreference } from "../../types/todo";
 
 export function SettingsPage() {
   const { settings, updateSettings } = useSettings();

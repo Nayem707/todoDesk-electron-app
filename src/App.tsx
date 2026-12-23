@@ -27,33 +27,33 @@ import {
 import type { AppView, Todo, TodoInput } from "./types/todo";
 
 const TodoPage = lazy(() =>
-  import("./pages/TodoPage").then((module) => ({ default: module.TodoPage }))
+  import("./pages/todo/TodoPage").then((module) => ({ default: module.TodoPage }))
 );
 const ClipboardPage = lazy(() =>
-  import("./pages/ClipboardPage").then((module) => ({ default: module.ClipboardPage }))
+  import("./pages/clipboard/ClipboardPage").then((module) => ({ default: module.ClipboardPage }))
 );
 const MarkdownPage = lazy(() =>
-  import("./pages/MarkdownPage").then((module) => ({ default: module.MarkdownPage }))
+  import("./pages/markdown/MarkdownPage").then((module) => ({ default: module.MarkdownPage }))
 );
 const AssistantPage = lazy(() =>
-  import("./pages/AssistantPage").then((module) => ({ default: module.AssistantPage }))
+  import("./pages/assistant/AssistantPage").then((module) => ({ default: module.AssistantPage }))
 );
 const WebAnalyzePage = lazy(() =>
-  import("./pages/WebAnalyzePage").then((module) => ({ default: module.WebAnalyzePage }))
+  import("./pages/webanalize/WebAnalyzePage").then((module) => ({ default: module.WebAnalyzePage }))
 );
 const QuizPage = lazy(() =>
-  import("./pages/QuizPage").then((module) => ({ default: module.QuizPage }))
+  import("./pages/quiz/QuizPage").then((module) => ({ default: module.QuizPage }))
 );
 const ScannerPage = lazy(() =>
-  import("./pages/ScannerPage").then((module) => ({ default: module.ScannerPage }))
+  import("./pages/scanner/ScannerPage").then((module) => ({ default: module.ScannerPage }))
 );
 const BackgroundRemoverPage = lazy(() =>
-  import("./pages/BackgroundRemoverPage").then((module) => ({
+  import("./pages/bgremover/BackgroundRemoverPage").then((module) => ({
     default: module.BackgroundRemoverPage,
   }))
 );
 const SettingsPage = lazy(() =>
-  import("./pages/SettingsPage").then((module) => ({ default: module.SettingsPage }))
+  import("./pages/settings/SettingsPage").then((module) => ({ default: module.SettingsPage }))
 );
 
 function PageFallback() {
@@ -104,15 +104,15 @@ function AppFrame() {
           { restoreBgRemoveSession },
           { restoreSeoToolkitSession },
         ] = await Promise.all([
-          import("./pages/ClipboardPage"),
-          import("./pages/MarkdownPage"),
-          import("./pages/AssistantPage"),
-          import("./pages/WebAnalyzePage"),
+          import("./pages/clipboard/ClipboardPage"),
+          import("./pages/markdown/MarkdownPage"),
+          import("./pages/assistant/AssistantPage"),
+          import("./pages/webanalize/WebAnalyzePage"),
           import("./hooks/useWebScanner"),
           import("./hooks/useWebAudit"),
           import("./hooks/useTraceroute"),
           import("./hooks/useScanner"),
-          import("./pages/QuizPage"),
+          import("./pages/quiz/QuizPage"),
           import("./hooks/useBackgroundRemover"),
           import("./hooks/useSeoToolkit"),
         ]);
