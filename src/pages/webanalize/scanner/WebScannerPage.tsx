@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { History, Shield } from "lucide-react";
-import { AnalysisErrorCard, errorTitle } from "../../../components/AnalysisErrorCard";
-import { AnalysisHistoryList } from "../../../components/AnalysisHistoryList";
-import { AnalysisProgress } from "../../../components/AnalysisProgress";
-import { EmptyState } from "../../../components/EmptyState";
-import { Tabs } from "../../../components/Tabs";
+import { AnalysisErrorCard, errorTitle } from "../../../components/ui/AnalysisErrorCard";
+import { AnalysisHistoryList } from "../../../components/ui/AnalysisHistoryList";
+import { AnalysisProgress } from "../../../components/ui/AnalysisProgress";
+import { EmptyState } from "../../../components/ui/EmptyState";
+import { Tabs } from "../../../components/ui/Tabs";
 import { UrlAnalyzeForm } from "../components/UrlAnalyzeForm";
 import { getWebScannerPane, setWebScannerPane, useWebScanner } from "./hooks/useWebScanner";
 import type { WebScanFinding, WebScanSeverity, WebScanStep } from "./types/webScanner";

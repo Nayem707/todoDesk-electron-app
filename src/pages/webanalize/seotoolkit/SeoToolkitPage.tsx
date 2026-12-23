@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileSearch, Globe, History, Search } from "lucide-react";
 import { toast } from "sonner";
-import { AnalysisErrorCard } from "../../../components/AnalysisErrorCard";
-import { AnalysisHistoryList, hostOf } from "../../../components/AnalysisHistoryList";
-import { AnalysisProgress } from "../../../components/AnalysisProgress";
-import { EmptyState } from "../../../components/EmptyState";
-import { Tabs } from "../../../components/Tabs";
+import { AnalysisErrorCard } from "../../../components/ui/AnalysisErrorCard";
+import { AnalysisHistoryList, hostOf } from "../../../components/ui/AnalysisHistoryList";
+import { AnalysisProgress } from "../../../components/ui/AnalysisProgress";
+import { EmptyState } from "../../../components/ui/EmptyState";
+import { Tabs } from "../../../components/ui/Tabs";
 import { UrlAnalyzeForm } from "../components/UrlAnalyzeForm";
 import { getSeoToolkitPane, setSeoToolkitPane, useSeoToolkit } from "./hooks/useSeoToolkit";
 import { seoToolkitService } from "./services/seoToolkitService";

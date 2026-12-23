@@ -12,8 +12,8 @@ import {
   Save,
   Trash2,
 } from "lucide-react";
-import { EmptyState } from "../../components/EmptyState";
-import { Tabs } from "../../components/Tabs";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { Tabs } from "../../components/ui/Tabs";
 import {
   markdownService,
   previewMarkdownContent,

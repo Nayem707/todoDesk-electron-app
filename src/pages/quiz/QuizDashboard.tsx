@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronRight, Play, PlusCircle, Trash2 } from "lucide-react";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { EmptyState } from "../../components/EmptyState";
+import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { StatCard } from "./components/StatCard";
 import { AccuracyBars } from "./components/AccuracyBars";
 import { AiStatusBadge } from "./components/AiStatusBadge";

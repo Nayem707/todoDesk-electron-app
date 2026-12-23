@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Clock, RotateCcw, Sparkles, TimerOff } from "lucide-react";
-import { AnalysisErrorCard } from "../../components/AnalysisErrorCard";
+import { AnalysisErrorCard } from "../../components/ui/AnalysisErrorCard";
 import { StatCard } from "./components/StatCard";
 import { AccuracyBars } from "./components/AccuracyBars";
 import { PerformanceAnalysisCard } from "./components/PerformanceAnalysisCard";

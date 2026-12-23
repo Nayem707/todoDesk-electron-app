@@ -1,5 +1,5 @@
 import { Check, Loader2 } from "lucide-react";
-import { cn } from "../utils/cn";
+import { cn } from "../../utils/cn";
 
 const DEFAULT_STEPS: { id: string; label: string }[] = [
   { id: "loading", label: "Loading" },

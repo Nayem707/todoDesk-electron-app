@@ -2,8 +2,8 @@ import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type R
 import { AlertTriangle, ChevronRight, Loader2 } from "lucide-react";
 import { HIGH_LATENCY_MS, type TraceHop, type TraceHopStatus } from "../types/traceroute";
 import { cn } from "../../../../utils/cn";
-import { CopyButton } from "../../../../components/CopyButton";
-import { SearchBar } from "../../../../components/SearchBar";
+import { CopyButton } from "../../../../components/ui/CopyButton";
+import { SearchBar } from "../../../../components/ui/SearchBar";
 
 export const HOP_STATUS: Record<TraceHopStatus, { label: string; dot: string; badge: string; bar: string }> = {
   ok: {

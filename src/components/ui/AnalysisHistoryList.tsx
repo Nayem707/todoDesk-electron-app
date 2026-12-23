@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Trash2 } from "lucide-react";
-import { formatDateTime } from "../utils/dates";
+import { formatDateTime } from "../../utils/dates";
 import { EmptyState } from "./EmptyState";
 
 interface HistoryItem {

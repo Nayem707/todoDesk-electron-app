@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { EmptyState } from "../../components/EmptyState";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { ProjectCard } from "./components/ProjectCard";
 import type { Project } from "./types/todo";
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Flag, Send, SkipForward } from "lucide-react";
-import { AnalysisErrorCard } from "../../components/AnalysisErrorCard";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { AnalysisErrorCard } from "../../components/ui/AnalysisErrorCard";
+import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { QuestionCard } from "./components/QuestionCard";
 import { QuestionNavigator } from "./components/QuestionNavigator";
 import { QuizTimer } from "./components/QuizTimer";

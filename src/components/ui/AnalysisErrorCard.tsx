@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
-import { cn } from "../utils/cn";
+import { cn } from "../../utils/cn";
 
 const ERROR_TITLES: Record<string, string> = {
   INVALID_URL: "Invalid URL",

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { ArrowLeft, Pencil, Plus } from "lucide-react";
-import { EmptyState } from "../../components/EmptyState";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { ExpandableText } from "./components/ExpandableText";
 import { ProjectDeadlineBadge } from "./components/ProjectDeadlineBadge";
 import { ProjectStartDateBadge } from "./components/ProjectStartDateBadge";

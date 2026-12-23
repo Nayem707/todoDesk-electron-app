@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
 import { History, LayoutDashboard, PlusCircle, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { Tabs } from "../../components/Tabs";
+import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import { Tabs } from "../../components/ui/Tabs";
 import { useQuizGenerator } from "./hooks/useQuizGenerator";
 import { quizService } from "./services/quizService";
 import { patchAppSession } from "../../session/sessionClient";

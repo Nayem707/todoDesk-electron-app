@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, Play, RotateCcw, Settings2, Sparkles, Square } from "lucide-react";
-import { AnalysisErrorCard } from "../../components/AnalysisErrorCard";
+import { AnalysisErrorCard } from "../../components/ui/AnalysisErrorCard";
 import { OptionGroup } from "./components/OptionGroup";
 import { CARD, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./constants/styles";
 import { useQuizAi } from "./hooks/useQuizAi";

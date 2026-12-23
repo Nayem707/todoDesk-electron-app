@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { TimerOff, Trash2 } from "lucide-react";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { EmptyState } from "../../components/EmptyState";
-import { SearchBar } from "../../components/SearchBar";
+import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { SearchBar } from "../../components/ui/SearchBar";
 import { CARD } from "./constants/styles";
 import { useQuizLibrary } from "./hooks/useQuizLibrary";
 import type { QuizDifficulty, QuizHistoryItem } from "./types/quiz";

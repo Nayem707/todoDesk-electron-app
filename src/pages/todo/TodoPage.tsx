@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type RefObject } from "react";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { ListNameModal } from "./components/ListNameModal";
 import { ProjectModal } from "./components/ProjectModal";
 import { useSettings } from "../../store/SettingsProvider";

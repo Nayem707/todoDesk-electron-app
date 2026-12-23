@@ -1,7 +1,7 @@
 import type { MouseEvent } from "react";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "../utils/cn";
+import { cn } from "../../utils/cn";
 
 interface CopyButtonProps {
   value: string;

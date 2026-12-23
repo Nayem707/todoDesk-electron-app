@@ -13,7 +13,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { EmptyState } from "../../components/EmptyState";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { ChatMarkdown } from "./components/ChatMarkdown";
 import { aiService } from "./services/aiService";
 import { patchAppSession } from "../../session/sessionClient";

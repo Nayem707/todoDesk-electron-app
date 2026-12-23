@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Loader2, PlugZap, RefreshCw, Save, X } from "lucide-react";
 import { toast } from "sonner";
-import { CopyButton } from "../../components/CopyButton";
+import { CopyButton } from "../../components/ui/CopyButton";
 import { CARD, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./constants/styles";
 import { useQuizAi } from "./hooks/useQuizAi";
 import { quizService } from "./services/quizService";

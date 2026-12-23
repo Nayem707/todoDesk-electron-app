@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Todo } from "../types/todo";
-import { EmptyState } from "../../../components/EmptyState";
+import { EmptyState } from "../../../components/ui/EmptyState";
 import { TodoCard } from "./TodoCard";
 
 interface TodoListProps {

@@ -8,10 +8,10 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { AnalysisErrorCard } from "../../components/AnalysisErrorCard";
-import { AnalysisProgress } from "../../components/AnalysisProgress";
-import { EmptyState } from "../../components/EmptyState";
-import { Tabs } from "../../components/Tabs";
+import { AnalysisErrorCard } from "../../components/ui/AnalysisErrorCard";
+import { AnalysisProgress } from "../../components/ui/AnalysisProgress";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { Tabs } from "../../components/ui/Tabs";
 import { useBackgroundRemover } from "./hooks/useBackgroundRemover";
 import type { BgRemoveBackground, BgRemoveFormat, BgRemovePreviewMode } from "./types/bgRemove";
 import { cn } from "../../utils/cn";

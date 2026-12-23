@@ -10,8 +10,8 @@ import {
   Sun,
 } from "lucide-react";
 import { FilterBar } from "./components/FilterBar";
-import { SearchBar } from "../../components/SearchBar";
-import { Tabs, type TabItem } from "../../components/Tabs";
+import { SearchBar } from "../../components/ui/SearchBar";
+import { Tabs, type TabItem } from "../../components/ui/Tabs";
 import { TodoList } from "./components/TodoList";
 import { useTodos } from "../../store/TodoProvider";
 import type {

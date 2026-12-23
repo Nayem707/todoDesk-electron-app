@@ -11,7 +11,7 @@ import { toast, Toaster } from "sonner";
 import { AppShell } from "./layouts/AppShell";
 import { todoNav } from "./store/todoNav";
 import { TodoModal } from "./pages/todo/components/TodoModal";
-import { ConfirmDialog } from "./components/ConfirmDialog";
+import { ConfirmDialog } from "./components/ui/ConfirmDialog";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { SettingsProvider, useSettings } from "./store/SettingsProvider";
 import { ClipboardProvider } from "./store/ClipboardProvider";

@@ -10,10 +10,10 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
-import { AnalysisErrorCard, errorTitle } from "../../components/AnalysisErrorCard";
-import { AnalysisHistoryList } from "../../components/AnalysisHistoryList";
-import { EmptyState } from "../../components/EmptyState";
-import { Tabs } from "../../components/Tabs";
+import { AnalysisErrorCard, errorTitle } from "../../components/ui/AnalysisErrorCard";
+import { AnalysisHistoryList } from "../../components/ui/AnalysisHistoryList";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { Tabs } from "../../components/ui/Tabs";
 import { getMalwareScannerPane, setMalwareScannerPane, useScanner } from "./hooks/useScanner";
 import type { ScanFileResult, ScanStep } from "./types/scanner";
 import { cn } from "../../utils/cn";
