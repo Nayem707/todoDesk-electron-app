@@ -18,84 +18,53 @@ import {
   markdownService,
   previewMarkdownContent,
 } from "./services/markdownService";
-import { patchAppSession } from "../../session/sessionClient";
+import {
+  markdownSession,
+  persistMarkdown,
+  type MarkdownPane,
+  type MarkdownScreen,
+} from "./session";
 import type { MarkdownDocument } from "./types/markdown";
 import { cn } from "../../utils/cn";
 import { formatDateTime } from "../../utils/dates";
 import { getErrorMessage } from "../../utils/errors";
 
-type Pane = "edit" | "preview";
-type Screen = "editor" | "list";
-
-let draft = "";
-let draftId: string | null = null;
-let restoredScreen: Screen = "editor";
-let restoredPane: Pane = "edit";
+type Pane = MarkdownPane;
+type Screen = MarkdownScreen;
 
 const PANE_TABS: { id: Pane; label: string }[] = [
   { id: "edit", label: "Edit" },
   { id: "preview", label: "Preview" },
 ];
 
-function persistMarkdown() {
-  patchAppSession({
-    markdown: {
-      screen: restoredScreen,
-      activeId: draftId,
-      pane: restoredPane,
-      draft,
-    },
-  });
-}
-
-export function restoreMarkdownSession(input?: {
-  screen?: string;
-  activeId?: string | null;
-  pane?: string;
-  draft?: string;
-} | null) {
-  if (input?.screen === "editor" || input?.screen === "list") {
-    restoredScreen = input.screen;
-  }
-  if (input?.pane === "edit" || input?.pane === "preview") {
-    restoredPane = input.pane;
-  }
-  if (typeof input?.draft === "string") {
-    draft = input.draft;
-  }
-  if (input?.activeId === null || typeof input?.activeId === "string") {
-    draftId = input.activeId;
-  }
-}
-
 export function MarkdownPage() {
-  const [screen, setScreenState] = useState<Screen>(restoredScreen);
-  const [source, setSource] = useState(draft);
-  const [activeId, setActiveId] = useState<string | null>(draftId);
-  const [pane, setPaneState] = useState<Pane>(restoredPane);
+  const [screen, setScreenState] = useState<Screen>(markdownSession.screen);
+  const [source, setSource] = useState(markdownSession.draft);
+  const [activeId, setActiveId] = useState<string | null>(markdownSession.draftId);
+  const [pane, setPaneState] = useState<Pane>(markdownSession.pane);
   const [documents, setDocuments] = useState<MarkdownDocument[]>([]);
   const [loadingDocs, setLoadingDocs] = useState(true);
 
   const setScreen = (next: Screen) => {
-    restoredScreen = next;
+    markdownSession.screen = next;
     setScreenState(next);
     persistMarkdown();
   };
 
   const setPane = (next: Pane) => {
-    restoredPane = next;
+    markdownSession.pane = next;
     setPaneState(next);
     persistMarkdown();
   };
 
   const updateSource = (value: string) => {
-    draft = value;
+    markdownSession.draft = value;
     setSource(value);
     persistMarkdown();
   };
 
   const setActiveDocument = (id: string | null) => {
-    draftId = id;
+    markdownSession.draftId = id;
     setActiveId(id);
     persistMarkdown();
   };
@@ -104,7 +73,7 @@ export function MarkdownPage() {
     try {
       const next = await markdownService.getAll();
       setDocuments(next);
-      if (draftId && !next.some((doc) => doc.id === draftId)) {
+      if (markdownSession.draftId && !next.some((doc) => doc.id === markdownSession.draftId)) {
         setActiveDocument(null);
       }
     } catch (error) {

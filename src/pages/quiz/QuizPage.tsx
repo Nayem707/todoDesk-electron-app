@@ -14,25 +14,9 @@ import { QuizDashboard } from "./QuizDashboard";
 import { QuizHistory } from "./QuizHistory";
 import { QuizResult } from "./QuizResult";
 import { QuizSession } from "./QuizSession";
+import { quizNav, type QuizTabView, type QuizView } from "./session";
 
-type QuizView = "dashboard" | "create" | "history" | "settings" | "session" | "result";
-type TabView = Extract<QuizView, "dashboard" | "create" | "history" | "settings">;
-
-/** Remembered across navigation so returning to Quiz reopens the same screen. */
-const nav: { view: QuizView; attemptId: string | null } = { view: "dashboard", attemptId: null };
-
-const TAB_VIEWS: TabView[] = ["dashboard", "create", "history", "settings"];
-
-export function restoreQuizSession(input?: { view?: string } | null) {
-  if (input?.view && (TAB_VIEWS as string[]).includes(input.view)) {
-    nav.view = input.view as TabView;
-    nav.attemptId = null;
-  } else if (input?.view === "session" || input?.view === "result") {
-    // Mid-quiz / result ids may be stale after days; land on a safe tab.
-    nav.view = input.view === "result" ? "history" : "dashboard";
-    nav.attemptId = null;
-  }
-}
+type TabView = QuizTabView;
 
 function configFromAttempt(attempt: QuizAttempt): QuizConfigInput {
   return {
@@ -48,15 +32,15 @@ function configFromAttempt(attempt: QuizAttempt): QuizConfigInput {
 }
 
 export function QuizPage() {
-  const [view, setView] = useState<QuizView>(nav.view);
-  const [attemptId, setAttemptId] = useState<string | null>(nav.attemptId);
+  const [view, setView] = useState<QuizView>(quizNav.view);
+  const [attemptId, setAttemptId] = useState<string | null>(quizNav.attemptId);
   const [prefill, setPrefill] = useState<Partial<QuizConfigInput> | null>(null);
   const [conflictQuizId, setConflictQuizId] = useState<string | null>(null);
   const generator = useQuizGenerator();
 
   const go = useCallback((next: QuizView, id: string | null = null) => {
-    nav.view = next;
-    nav.attemptId = id;
+    quizNav.view = next;
+    quizNav.attemptId = id;
     setView(next);
     setAttemptId(id);
     // Persist only stable tabs; live session/result resume from dashboard/history.

@@ -1,18 +1,9 @@
+import { isAppView } from "../navigation/views";
 import type { AppSession, SessionPatch } from "../types/session";
 import type { AppView } from "../types/app";
 import { unwrap } from "../utils/errors";
 
-const VIEWS: AppView[] = [
-  "todo",
-  "clipboard",
-  "markdown",
-  "assistant",
-  "webAnalyze",
-  "scanner",
-  "bgRemove",
-  "quiz",
-  "settings",
-];
+export { isAppView as isValidView };
 
 let cache: AppSession | null = null;
 /** Blocks writes until App has finished applying the loaded session. */
@@ -23,10 +14,6 @@ function api() {
     throw new Error("Session API is unavailable. Restart the application.");
   }
   return window.sessionAPI;
-}
-
-export function isValidView(value: unknown): value is AppView {
-  return typeof value === "string" && (VIEWS as string[]).includes(value);
 }
 
 export async function loadAppSession(): Promise<AppSession> {

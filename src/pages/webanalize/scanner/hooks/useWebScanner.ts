@@ -5,36 +5,17 @@ import { webScannerService } from "../services/webScannerService";
 import type {
   WebScan,
   WebScanError,
-  WebScanResult,
   WebScanStep,
   WebScanSummary,
 } from "../types/webScanner";
 import { getErrorMessage } from "../../../../utils/errors";
+import {
+  getWebScannerPane,
+  setWebScannerPane,
+  webScannerSession as session,
+} from "../session";
 
-const session: {
-  url: string;
-  pane: string;
-  scanId: string | null;
-  inflight: { requestId: string; step: WebScanStep | null; promise: Promise<WebScanResult> } | null;
-} = { url: "", pane: "scan", scanId: null, inflight: null };
-
-export function restoreWebScannerSession(input?: { url?: string; pane?: string } | null) {
-  if (typeof input?.url === "string") {
-    session.url = input.url;
-  }
-  if (input?.pane === "scan" || input?.pane === "history") {
-    session.pane = input.pane;
-  }
-}
-
-export function getWebScannerPane() {
-  return session.pane;
-}
-
-export function setWebScannerPane(pane: string) {
-  session.pane = pane;
-  patchAppSession({ webScanner: { pane, url: session.url } });
-}
+export { getWebScannerPane, setWebScannerPane };
 
 export function useWebScanner() {
   const [url, setUrlState] = useState(session.url);

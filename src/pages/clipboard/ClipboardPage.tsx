@@ -6,6 +6,7 @@ import { SearchBar } from "../../components/ui/SearchBar";
 import { queryClipboardItems } from "./services/clipboardService";
 import { patchAppSession } from "../../session/sessionClient";
 import { useClipboard } from "./store/ClipboardProvider";
+import { clipboardUi } from "./session";
 import type { ClipboardFilter, ClipboardSort } from "./types/clipboard";
 
 interface ClipboardPageProps {
@@ -18,33 +19,6 @@ const SORT_LABELS: Record<ClipboardSort, string> = {
   copyCountDesc: "most used first",
   copyCountAsc: "least used first",
 };
-
-const clipboardUi = {
-  search: "",
-  filter: "all" as ClipboardFilter,
-  sort: "lastCopiedDesc" as ClipboardSort,
-};
-
-export function restoreClipboardSession(input?: {
-  search?: string;
-  filter?: string;
-  sort?: string;
-} | null) {
-  if (typeof input?.search === "string") {
-    clipboardUi.search = input.search;
-  }
-  if (input?.filter === "all" || input?.filter === "pinned") {
-    clipboardUi.filter = input.filter;
-  }
-  if (
-    input?.sort === "lastCopiedDesc" ||
-    input?.sort === "lastCopiedAsc" ||
-    input?.sort === "copyCountDesc" ||
-    input?.sort === "copyCountAsc"
-  ) {
-    clipboardUi.sort = input.sort;
-  }
-}
 
 export function ClipboardPage({ searchRef }: ClipboardPageProps) {
   const { items, loading, copyAgain, deleteItem, togglePin } = useClipboard();

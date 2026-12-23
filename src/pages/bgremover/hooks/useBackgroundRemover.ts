@@ -13,39 +13,7 @@ import type {
   BgRemoveProcessStep,
 } from "../types/bgRemove";
 import { getErrorMessage } from "../../../utils/errors";
-
-const sessionUi = {
-  background: "transparent" as BgRemoveBackground,
-  color: "#ffffff",
-  previewMode: "result" as BgRemovePreviewMode,
-};
-
-export function restoreBgRemoveSession(input?: {
-  background?: string;
-  color?: string;
-  previewMode?: string;
-} | null) {
-  if (
-    input?.background === "transparent" ||
-    input?.background === "white" ||
-    input?.background === "black" ||
-    input?.background === "color" ||
-    input?.background === "image"
-  ) {
-    sessionUi.background = input.background;
-  }
-  if (typeof input?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(input.color)) {
-    sessionUi.color = input.color;
-  }
-  if (
-    input?.previewMode === "original" ||
-    input?.previewMode === "result" ||
-    input?.previewMode === "sideBySide" ||
-    input?.previewMode === "slider"
-  ) {
-    sessionUi.previewMode = input.previewMode;
-  }
-}
+import { bgRemoveUi as sessionUi } from "../session";
 
 function persistUi() {
   patchAppSession({

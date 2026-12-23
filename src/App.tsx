@@ -1,14 +1,9 @@
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast, Toaster } from "sonner";
 import { AppShell } from "./layouts/AppShell";
+import { AppRouter } from "./navigation/AppRouter";
+import { PageFallback } from "./navigation/PageFallback";
+import { resolveAppView } from "./navigation/routes";
 import { todoNav } from "./pages/todo/store/todoNav";
 import { TodoModal } from "./pages/todo/components/TodoModal";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog";
@@ -16,67 +11,37 @@ import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { SettingsProvider, useSettings } from "./pages/settings/store/SettingsProvider";
 import { ClipboardProvider } from "./pages/clipboard/store/ClipboardProvider";
 import { TodoProvider, useTodos } from "./pages/todo/store/TodoProvider";
-import { applyTodoSession } from "./pages/todo/store/applySession";
 import {
   enableSessionPersistence,
-  isValidView,
+  getCachedSession,
   loadAppSession,
   patchAppSession,
   patchScroll,
 } from "./session/sessionClient";
+import { restoreFeatureSessions } from "./session/restoreSession";
+import { DEFAULT_VIEW } from "./navigation/views";
 import type { AppView } from "./types/app";
 import type { Todo, TodoInput } from "./pages/todo/types/todo";
 
-const TodoPage = lazy(() =>
-  import("./pages/todo/TodoPage").then((module) => ({ default: module.TodoPage }))
-);
-const ClipboardPage = lazy(() =>
-  import("./pages/clipboard/ClipboardPage").then((module) => ({ default: module.ClipboardPage }))
-);
-const MarkdownPage = lazy(() =>
-  import("./pages/markdown/MarkdownPage").then((module) => ({ default: module.MarkdownPage }))
-);
-const AssistantPage = lazy(() =>
-  import("./pages/assistant/AssistantPage").then((module) => ({ default: module.AssistantPage }))
-);
-const WebAnalyzePage = lazy(() =>
-  import("./pages/webanalize/analize/WebAnalyzePage").then((module) => ({ default: module.WebAnalyzePage }))
-);
-const QuizPage = lazy(() =>
-  import("./pages/quiz/QuizPage").then((module) => ({ default: module.QuizPage }))
-);
-const ScannerPage = lazy(() =>
-  import("./pages/scanner/ScannerPage").then((module) => ({ default: module.ScannerPage }))
-);
-const BackgroundRemoverPage = lazy(() =>
-  import("./pages/bgremover/BackgroundRemoverPage").then((module) => ({
-    default: module.BackgroundRemoverPage,
-  }))
-);
-const SettingsPage = lazy(() =>
-  import("./pages/settings/SettingsPage").then((module) => ({ default: module.SettingsPage }))
-);
-
-function PageFallback() {
-  return (
-    <div className="flex h-full items-center justify-center p-6">
-      <div className="h-8 w-8 animate-pulse rounded-full bg-black/10 dark:bg-white/10" />
-    </div>
-  );
+function restoredView(session: { view?: unknown } | null): AppView {
+  return session ? resolveAppView(session.view) : DEFAULT_VIEW;
 }
 
 function AppFrame() {
   const { resolvedTheme, settings } = useSettings();
   const { createTodo, updateTodo, deleteTodo } = useTodos();
-  const [view, setViewState] = useState<AppView>("todo");
-  const [sessionReady, setSessionReady] = useState(false);
+  const cachedSession = getCachedSession();
+  const [view, setViewState] = useState<AppView>(() => restoredView(cachedSession));
+  const [sessionReady, setSessionReady] = useState(() => Boolean(cachedSession));
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Todo | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Todo | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingScrollRef = useRef(0);
+  const pendingScrollRef = useRef(
+    Math.max(0, cachedSession?.scroll?.[restoredView(cachedSession)] ?? 0)
+  );
 
   const setView = useCallback((next: AppView) => {
     setViewState(next);
@@ -84,6 +49,11 @@ function AppFrame() {
   }, []);
 
   useEffect(() => {
+    if (cachedSession) {
+      enableSessionPersistence();
+      return;
+    }
+
     let cancelled = false;
     void (async () => {
       try {
@@ -91,45 +61,8 @@ function AppFrame() {
         if (cancelled) {
           return;
         }
-        applyTodoSession(session);
-        const [
-          { restoreClipboardSession },
-          { restoreMarkdownSession },
-          { restoreAssistantSession },
-          { restoreWebAnalyzeTool },
-          { restoreWebScannerSession },
-          { restoreWebAuditSession },
-          { restoreTracerouteSession },
-          { restoreMalwareScannerSession },
-          { restoreQuizSession },
-          { restoreBgRemoveSession },
-          { restoreSeoToolkitSession },
-        ] = await Promise.all([
-          import("./pages/clipboard/ClipboardPage"),
-          import("./pages/markdown/MarkdownPage"),
-          import("./pages/assistant/AssistantPage"),
-          import("./pages/webanalize/analize/WebAnalyzePage"),
-          import("./pages/webanalize/scanner/hooks/useWebScanner"),
-          import("./pages/webanalize/audit/hooks/useWebAudit"),
-          import("./pages/webanalize/traceroute/hooks/useTraceroute"),
-          import("./pages/scanner/hooks/useScanner"),
-          import("./pages/quiz/QuizPage"),
-          import("./pages/bgremover/hooks/useBackgroundRemover"),
-          import("./pages/webanalize/seotoolkit/hooks/useSeoToolkit"),
-        ]);
-        restoreClipboardSession(session.clipboard);
-        restoreMarkdownSession(session.markdown);
-        restoreAssistantSession(session.assistant);
-        restoreWebAnalyzeTool(session.webAnalyze?.tool);
-        restoreWebScannerSession(session.webScanner);
-        restoreWebAuditSession(session.webAudit);
-        restoreTracerouteSession(session.traceroute);
-        restoreMalwareScannerSession(session.scanner);
-        restoreQuizSession(session.quiz);
-        restoreBgRemoveSession(session.bgRemove);
-        restoreSeoToolkitSession(session.seoToolkit);
-
-        const nextView = isValidView(session.view) ? session.view : "todo";
+        restoreFeatureSessions(session);
+        const nextView = resolveAppView(session.view);
         setViewState(nextView);
         pendingScrollRef.current = Math.max(0, session.scroll?.[nextView] ?? 0);
         enableSessionPersistence();
@@ -145,7 +78,7 @@ function AppFrame() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [cachedSession]);
 
   useEffect(() => {
     if (!sessionReady) {
@@ -228,41 +161,6 @@ function AppFrame() {
     },
   });
 
-  const page = useMemo(() => {
-    if (view === "settings") {
-      return <SettingsPage />;
-    }
-    if (view === "clipboard") {
-      return <ClipboardPage searchRef={searchRef} />;
-    }
-    if (view === "markdown") {
-      return <MarkdownPage />;
-    }
-    if (view === "assistant") {
-      return <AssistantPage />;
-    }
-    if (view === "webAnalyze") {
-      return <WebAnalyzePage />;
-    }
-    if (view === "quiz") {
-      return <QuizPage />;
-    }
-    if (view === "scanner") {
-      return <ScannerPage />;
-    }
-    if (view === "bgRemove") {
-      return <BackgroundRemoverPage />;
-    }
-    return (
-      <TodoPage
-        searchRef={searchRef}
-        onCreateTask={openCreate}
-        onEditTask={openEdit}
-        onDeleteTask={requestDelete}
-      />
-    );
-  }, [openCreate, openEdit, requestDelete, view]);
-
   if (!sessionReady) {
     return <PageFallback />;
   }
@@ -270,7 +168,13 @@ function AppFrame() {
   return (
     <>
       <AppShell view={view} onViewChange={setView} mainRef={mainRef}>
-        <Suspense fallback={<PageFallback />}>{page}</Suspense>
+        <AppRouter
+          view={view}
+          searchRef={searchRef}
+          onCreateTask={openCreate}
+          onEditTask={openEdit}
+          onDeleteTask={requestDelete}
+        />
       </AppShell>
       <TodoModal
         open={modalOpen}

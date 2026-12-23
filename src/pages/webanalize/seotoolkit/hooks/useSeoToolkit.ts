@@ -4,36 +4,18 @@ import { patchAppSession } from "../../../../session/sessionClient";
 import { seoToolkitService } from "../services/seoToolkitService";
 import type {
   SeoToolkitMode,
-  SeoToolkitPane,
   SeoToolkitProgressEvent,
-  SeoToolkitResult,
   SeoToolkitRun,
   SeoToolkitSummary,
 } from "../types/seoToolkit";
 import { getErrorMessage } from "../../../../utils/errors";
+import {
+  getSeoToolkitPane,
+  setSeoToolkitPane,
+  seoToolkitSession as session,
+} from "../session";
 
-const session: {
-  url: string;
-  pane: SeoToolkitPane;
-  reportId: string | null;
-  inflight: { requestId: string; step: string | null; promise: Promise<SeoToolkitResult> } | null;
-} = { url: "", pane: "sitemap", reportId: null, inflight: null };
-
-export function restoreSeoToolkitSession(input?: { url?: string; pane?: string } | null) {
-  if (typeof input?.url === "string") session.url = input.url;
-  if (input?.pane === "sitemap" || input?.pane === "crawl" || input?.pane === "history" || input?.pane === "gsc") {
-    session.pane = input.pane;
-  }
-}
-
-export function getSeoToolkitPane() {
-  return session.pane;
-}
-
-export function setSeoToolkitPane(pane: SeoToolkitPane) {
-  session.pane = pane;
-  patchAppSession({ seoToolkit: { pane, url: session.url } });
-}
+export { getSeoToolkitPane, setSeoToolkitPane };
 
 export function useSeoToolkit() {
   const [url, setUrlState] = useState(session.url);

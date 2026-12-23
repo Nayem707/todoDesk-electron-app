@@ -29,6 +29,7 @@ export function TodoPage({
     lists,
     loading,
     refreshing,
+    activeProjectId,
     setActiveProjectId,
     setActiveListId,
     createProject,
@@ -95,6 +96,11 @@ export function TodoPage({
     if (loading || refreshing) {
       return;
     }
+    // Wait until the provider is looking at the restored project so a nested
+    // list screen is not treated as missing while lists are still loading.
+    if (projectId && activeProjectId !== projectId) {
+      return;
+    }
     if (screen === "project" && projectId && !activeProject) {
       go({ screen: "projects", projectId: null, listId: null });
     }
@@ -105,7 +111,16 @@ export function TodoPage({
         go({ screen: "project", listId: null });
       }
     }
-  }, [activeList, activeProject, go, loading, projectId, refreshing, screen]);
+  }, [
+    activeList,
+    activeProject,
+    activeProjectId,
+    go,
+    loading,
+    projectId,
+    refreshing,
+    screen,
+  ]);
 
   const requestDeleteProject = (project: Project) => {
     if (settings.confirmBeforeDelete) {

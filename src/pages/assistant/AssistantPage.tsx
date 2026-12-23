@@ -28,6 +28,12 @@ import type {
 import { cn } from "../../utils/cn";
 import { formatDateTime } from "../../utils/dates";
 import { getErrorMessage } from "../../utils/errors";
+import {
+  cachedDraft,
+  preferredConversationId,
+  setCachedDraft,
+  setPreferredConversationId,
+} from "./session";
 
 const DRAFT_SAVE_DELAY_MS = 250;
 const ACCEPTED_IMAGE_TYPES = [
@@ -37,18 +43,6 @@ const ACCEPTED_IMAGE_TYPES = [
   "image/webp",
   "image/gif",
 ];
-
-/** In-memory draft so navigating away/back restores instantly without a flash. */
-let cachedDraft: string | null = null;
-/** Restored conversation; cleared if missing after load. */
-let preferredConversationId: string | null = null;
-
-export function restoreAssistantSession(input?: { conversationId?: string | null } | null) {
-  preferredConversationId =
-    input?.conversationId === null || typeof input?.conversationId === "string"
-      ? input.conversationId
-      : preferredConversationId;
-}
 
 type PendingImage = {
   name: string;
@@ -61,7 +55,7 @@ export function AssistantPage() {
   const [conversations, setConversations] = useState<AiConversation[]>([]);
   const [activeId, setActiveIdState] = useState<string | null>(null);
   const setActiveId = (id: string | null) => {
-    preferredConversationId = id;
+    setPreferredConversationId(id);
     setActiveIdState(id);
     patchAppSession({ assistant: { conversationId: id } });
   };
@@ -122,7 +116,7 @@ export function AssistantPage() {
   };
 
   const persistDraft = (value: string, immediate = false) => {
-    cachedDraft = value;
+    setCachedDraft(value);
     if (draftSaveTimerRef.current) {
       clearTimeout(draftSaveTimerRef.current);
       draftSaveTimerRef.current = null;
@@ -360,7 +354,7 @@ export function AssistantPage() {
       if (!draftHydratedRef.current) {
         try {
           const saved = await aiService.getDraft();
-          cachedDraft = saved;
+          setCachedDraft(saved);
           setDraft(saved);
           draftHydratedRef.current = true;
           requestAnimationFrame(resizeDraftInput);
@@ -381,10 +375,10 @@ export function AssistantPage() {
       if (preferred) {
         await openConversation(preferred.id);
       } else if (list[0]) {
-        preferredConversationId = null;
+        setPreferredConversationId(null);
         await openConversation(list[0].id);
       } else {
-        preferredConversationId = null;
+        setPreferredConversationId(null);
       }
     })();
 

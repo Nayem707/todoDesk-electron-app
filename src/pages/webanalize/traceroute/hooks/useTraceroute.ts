@@ -4,58 +4,23 @@ import { patchAppSession } from "../../../../session/sessionClient";
 import { tracerouteService } from "../services/tracerouteService";
 import type {
   TraceError,
-  TraceHop,
   TraceRecord,
-  TraceResponse,
   TraceResult,
   TraceSummary,
 } from "../types/traceroute";
 import { getErrorMessage } from "../../../../utils/errors";
+import {
+  getTraceroutePane,
+  setTraceroutePane,
+  tracerouteSession as session,
+  type LiveTrace,
+  type TraceInflight,
+} from "../session";
 
-export interface LiveTrace {
-  destination: string | null;
-  resolvedIp: string | null;
-  hops: TraceHop[];
-  startedAt: number;
-}
+export type { LiveTrace };
+export { getTraceroutePane, setTraceroutePane };
 
-interface Inflight extends LiveTrace {
-  requestId: string;
-  promise: Promise<TraceResponse>;
-}
-
-/**
- * Module-level so a running trace (and the last result) survive switching tools or pages while
- * the main process keeps tracing.
- */
-const session: {
-  url: string;
-  pane: string;
-  traceId: string | null;
-  inflight: Inflight | null;
-  result: TraceResult | null;
-  error: TraceError | null;
-} = { url: "", pane: "trace", traceId: null, inflight: null, result: null, error: null };
-
-export function restoreTracerouteSession(input?: { url?: string; pane?: string } | null) {
-  if (typeof input?.url === "string") {
-    session.url = input.url;
-  }
-  if (input?.pane === "trace" || input?.pane === "history") {
-    session.pane = input.pane;
-  }
-}
-
-export function getTraceroutePane() {
-  return session.pane;
-}
-
-export function setTraceroutePane(pane: string) {
-  session.pane = pane;
-  patchAppSession({ traceroute: { pane, url: session.url } });
-}
-
-function snapshot(inflight: Inflight | null): LiveTrace | null {
+function snapshot(inflight: TraceInflight | null): LiveTrace | null {
   return inflight
     ? {
         destination: inflight.destination,
@@ -106,7 +71,7 @@ export function useTraceroute() {
   }, []);
 
   const awaitInflight = useCallback(
-    async (inflight: Inflight) => {
+    async (inflight: TraceInflight) => {
       try {
         const response = await inflight.promise;
         session.traceId = response.trace?.id ?? null;
@@ -172,7 +137,7 @@ export function useTraceroute() {
       return;
     }
     const requestId = crypto.randomUUID();
-    const inflight: Inflight = {
+    const inflight: TraceInflight = {
       requestId,
       destination: null,
       resolvedIp: null,

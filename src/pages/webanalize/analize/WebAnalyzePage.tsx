@@ -1,14 +1,28 @@
-import { useState, type ComponentType } from "react";
+import { lazy, Suspense, useState, type ComponentType } from "react";
 import { Gauge, Route, Search, Shield, type LucideIcon } from "lucide-react";
+import { PageFallback } from "../../../navigation/PageFallback";
 import { patchAppSession } from "../../../session/sessionClient";
 import type { WebAnalyzeToolId } from "../../../types/session";
 import { cn } from "../../../utils/cn";
-import { SeoToolkitPage } from "../seotoolkit/SeoToolkitPage";
-import { TraceroutePage } from "../traceroute/TraceroutePage";
-import { WebAuditPage } from "../audit/WebAuditPage";
-import { WebScannerPage } from "../scanner/WebScannerPage";
+import {
+  lastWebAnalyzeTool,
+  setLastWebAnalyzeTool,
+} from "../session";
 
 type WebAnalyzeTool = WebAnalyzeToolId;
+
+const WebScannerPage = lazy(() =>
+  import("../scanner/WebScannerPage").then((module) => ({ default: module.WebScannerPage }))
+);
+const WebAuditPage = lazy(() =>
+  import("../audit/WebAuditPage").then((module) => ({ default: module.WebAuditPage }))
+);
+const TraceroutePage = lazy(() =>
+  import("../traceroute/TraceroutePage").then((module) => ({ default: module.TraceroutePage }))
+);
+const SeoToolkitPage = lazy(() =>
+  import("../seotoolkit/SeoToolkitPage").then((module) => ({ default: module.SeoToolkitPage }))
+);
 
 /** Adding a Web Analyze tool only needs an entry here. */
 const TOOLS: {
@@ -48,22 +62,13 @@ const TOOLS: {
   },
 ];
 
-/** Remembered across navigation / app restarts so returning to Web Analyze reopens the last tool. */
-let lastTool: WebAnalyzeTool = "webScanner";
-
-export function restoreWebAnalyzeTool(tool?: string | null) {
-  if (tool === "webScanner" || tool === "webAudit" || tool === "traceroute" || tool === "seoToolkit") {
-    lastTool = tool;
-  }
-}
-
 export function WebAnalyzePage() {
-  const [tool, setToolState] = useState<WebAnalyzeTool>(lastTool);
+  const [tool, setToolState] = useState<WebAnalyzeTool>(lastWebAnalyzeTool);
   const active = TOOLS.find((item) => item.id === tool) ?? TOOLS[0];
   const ActiveTool = active?.component;
 
   const setTool = (next: WebAnalyzeTool) => {
-    lastTool = next;
+    setLastWebAnalyzeTool(next);
     setToolState(next);
     patchAppSession({ webAnalyze: { tool: next } });
   };
@@ -104,7 +109,7 @@ export function WebAnalyzePage() {
         </div>
       </div>
 
-      {ActiveTool && <ActiveTool />}
+      <Suspense fallback={<PageFallback />}>{ActiveTool && <ActiveTool />}</Suspense>
     </div>
   );
 }
