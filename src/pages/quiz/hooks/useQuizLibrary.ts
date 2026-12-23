@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { quizService } from "../services/quizService";
+import { loadQuizLibrary } from "../services/quizLoad";
 import type { QuizAttempt, QuizHistoryItem, QuizStats, QuizSummary } from "../types/quiz";
 import { getErrorMessage } from "../../../utils/errors";
 
@@ -12,28 +13,39 @@ export function useQuizLibrary() {
   const [active, setActive] = useState<QuizAttempt | null>(null);
   const [loading, setLoading] = useState(true);
   const mountedRef = useRef(true);
+  const refreshSeq = useRef(0);
 
   const refresh = useCallback(async () => {
+    const seq = ++refreshSeq.current;
     try {
-      const activeResult = await quizService.getActive();
-      const [nextHistory, nextStats, nextQuizzes] = await Promise.all([
-        quizService.history(),
-        quizService.stats(),
-        quizService.list(),
-      ]);
-      if (activeResult.expiredAttemptId) {
-        toast.info("Time ran out on your unfinished quiz, so it was submitted automatically.");
+      const snapshot = await loadQuizLibrary(quizService);
+      if (!mountedRef.current || seq !== refreshSeq.current) {
+        return;
       }
-      if (mountedRef.current) {
-        setActive(activeResult.attempt);
-        setHistory(nextHistory);
-        setStats(nextStats);
-        setQuizzes(nextQuizzes);
+      if (snapshot.active) {
+        if (snapshot.active.expiredAttemptId) {
+          toast.info("Time ran out on your unfinished quiz, so it was submitted automatically.");
+        }
+        setActive(snapshot.active.attempt);
+      }
+      if (snapshot.history) {
+        setHistory(snapshot.history);
+      }
+      if (snapshot.stats) {
+        setStats(snapshot.stats);
+      }
+      if (snapshot.quizzes) {
+        setQuizzes(snapshot.quizzes);
+      }
+      if (snapshot.errors[0]) {
+        toast.error(getErrorMessage(snapshot.errors[0], "Could not load your quizzes."));
       }
     } catch (error) {
-      toast.error(getErrorMessage(error, "Could not load your quizzes."));
+      if (mountedRef.current && seq === refreshSeq.current) {
+        toast.error(getErrorMessage(error, "Could not load your quizzes."));
+      }
     } finally {
-      if (mountedRef.current) {
+      if (mountedRef.current && seq === refreshSeq.current) {
         setLoading(false);
       }
     }

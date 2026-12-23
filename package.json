@@ -7,12 +7,13 @@
   "main": "electron/main.js",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k \"npm:dev:renderer\" \"npm:dev:electron\"",
-    "dev:renderer": "vite",
-    "dev:electron": "node scripts/dev-electron.mjs",
-    "build": "tsc --noEmit && vite build",
+    "dev": "node init && concurrently -k \"npm:dev:renderer\" \"npm:dev:electron\"",
+    "dev:renderer": "node init && vite",
+    "dev:electron": "node init && node scripts/dev-electron.mjs",
+    "build": "node init && tsc --noEmit && vite build",
     "test:db": "node scripts/smoke-db.mjs",
     "test:p1": "node --experimental-strip-types scripts/test-p1-perf.mjs",
+    "test:p2": "node --experimental-strip-types scripts/test-p2.mjs",
     "test:web-scanner": "node scripts/test-web-scanner.mjs",
     "test:audit": "node scripts/test-web-audit.mjs",
     "test:traceroute": "node scripts/test-traceroute.mjs",
@@ -61,7 +62,7 @@
   "build": {
     "appId": "com.tododesk.app",
     "productName": "TodoDesk",
-    "copyright": "Copyright © 2026 TodoDesk",
+    "copyright": "Copyright \u00a9 2026 TodoDesk",
     "directories": {
       "output": "release"
     },

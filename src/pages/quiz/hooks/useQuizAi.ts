@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { quizService } from "../services/quizService";
+import { loadQuizAi } from "../services/quizLoad";
 import type { QuizAiConfig, QuizAiStatus } from "../types/quiz";
 import { getErrorMessage } from "../../../utils/errors";
 
@@ -13,6 +14,7 @@ export function useQuizAi() {
   const [loading, setLoading] = useState(!cache.config);
   const [checking, setChecking] = useState(false);
   const mountedRef = useRef(true);
+  const loadSeq = useRef(0);
 
   /**
    * Check Ollama with `input` (unsaved form values) or the saved configuration. Only checks of the
@@ -41,21 +43,38 @@ export function useQuizAi() {
 
   useEffect(() => {
     mountedRef.current = true;
-    quizService.ai
-      .getConfig()
-      .then((next) => {
-        cache.config = next;
-        if (mountedRef.current) {
-          setConfig(next);
+    const seq = ++loadSeq.current;
+    setChecking(true);
+    void loadQuizAi({
+      getConfig: () => quizService.ai.getConfig(),
+      checkConnection: () => quizService.ai.checkConnection(),
+    })
+      .then((snapshot) => {
+        if (!mountedRef.current || seq !== loadSeq.current) {
+          return;
         }
-        return check();
+        if (snapshot.config) {
+          cache.config = snapshot.config;
+          setConfig(snapshot.config);
+        }
+        if (snapshot.status) {
+          cache.status = snapshot.status;
+          setStatus(snapshot.status);
+        }
+        if (snapshot.errors[0]) {
+          toast.error(getErrorMessage(snapshot.errors[0], "Could not load the AI settings."));
+        }
       })
-      .catch((error) => toast.error(getErrorMessage(error, "Could not load the AI settings.")))
-      .finally(() => mountedRef.current && setLoading(false));
+      .finally(() => {
+        if (mountedRef.current && seq === loadSeq.current) {
+          setLoading(false);
+          setChecking(false);
+        }
+      });
     return () => {
       mountedRef.current = false;
     };
-  }, [check]);
+  }, []);
 
   const save = useCallback(
     async (patch: Partial<QuizAiConfig>) => {

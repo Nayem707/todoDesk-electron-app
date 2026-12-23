@@ -14,6 +14,7 @@ import * as bgRemoveService from "../bgRemove/bgRemoveService.js";
 import * as seoToolkitService from "../seoToolkit/seoToolkitService.js";
 import { getSession, patchSession } from "../sessionStore.js";
 import { writeClipboardInternal } from "../clipboardWatcher.js";
+import { ipcFailure, toIpcError, unauthorizedFailure } from "./ipcError.js";
 
 function handle(channel, handler) {
   ipcMain.handle(channel, async (_event, ...args) => {
@@ -21,11 +22,22 @@ function handle(channel, handler) {
       const data = await handler(...args);
       return { ok: true, data };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unexpected error";
       console.error(`[IPC ${channel}]`, error);
-      return { ok: false, error: message };
+      return ipcFailure(error);
     }
   });
+}
+
+function aiGenerationFailure(error) {
+  return {
+    ok: true,
+    data: {
+      failed: true,
+      error: toIpcError(error, "The AI request failed. Try again.").message,
+      conversationId: error.conversationId,
+      messages: error.messages ?? [],
+    },
+  };
 }
 
 export function registerIpcHandlers(getMainWindow) {
@@ -161,19 +173,10 @@ export function registerIpcHandlers(getMainWindow) {
       return { ok: true, data };
     } catch (error) {
       if (error && error.code === "AI_GENERATION_FAILED") {
-        return {
-          ok: true,
-          data: {
-            failed: true,
-            error: error.message,
-            conversationId: error.conversationId,
-            messages: error.messages ?? [],
-          },
-        };
+        return aiGenerationFailure(error);
       }
-      const message = error instanceof Error ? error.message : "Unexpected error";
       console.error("[IPC ai:sendMessage]", error);
-      return { ok: false, error: message };
+      return ipcFailure(error);
     }
   });
 
@@ -189,19 +192,10 @@ export function registerIpcHandlers(getMainWindow) {
       return { ok: true, data };
     } catch (error) {
       if (error && error.code === "AI_GENERATION_FAILED") {
-        return {
-          ok: true,
-          data: {
-            failed: true,
-            error: error.message,
-            conversationId: error.conversationId,
-            messages: error.messages ?? [],
-          },
-        };
+        return aiGenerationFailure(error);
       }
-      const message = error instanceof Error ? error.message : "Unexpected error";
       console.error("[IPC ai:sendImageMessage]", error);
-      return { ok: false, error: message };
+      return ipcFailure(error);
     }
   });
 
@@ -217,19 +211,10 @@ export function registerIpcHandlers(getMainWindow) {
       return { ok: true, data };
     } catch (error) {
       if (error && error.code === "AI_GENERATION_FAILED") {
-        return {
-          ok: true,
-          data: {
-            failed: true,
-            error: error.message,
-            conversationId: error.conversationId,
-            messages: error.messages ?? [],
-          },
-        };
+        return aiGenerationFailure(error);
       }
-      const message = error instanceof Error ? error.message : "Unexpected error";
       console.error("[IPC ai:retry]", error);
-      return { ok: false, error: message };
+      return ipcFailure(error);
     }
   });
 
@@ -250,14 +235,13 @@ function createTrustedHandler(getMainWindow) {
   return (channel, handler) => {
     ipcMain.handle(channel, async (event, ...args) => {
       if (!fromMainWindow(event)) {
-        return { ok: false, error: "Request rejected." };
+        return unauthorizedFailure();
       }
       try {
         return { ok: true, data: await handler(event, ...args) };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unexpected error";
         console.error(`[IPC ${channel}]`, error);
-        return { ok: false, error: message };
+        return ipcFailure(error);
       }
     });
   };

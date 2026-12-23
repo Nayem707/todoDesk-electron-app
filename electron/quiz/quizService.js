@@ -158,9 +158,11 @@ export async function generateQuiz(rawConfig, { requestId, emit } = {}) {
   try {
     const config = normalizeQuizConfig(rawConfig);
     send({ phase: "checking", generated: 0, total: config.questionCount });
-    const ai = await readyConfig();
     const similarTo = typeof rawConfig?.similarToQuizId === "string" ? rawConfig.similarToQuizId : null;
-    const avoid = similarTo ? guard(() => repo.getQuestionTexts([similarTo])) : [];
+    const avoidPromise = similarTo
+      ? Promise.resolve().then(() => guard(() => repo.getQuestionTexts([similarTo])))
+      : Promise.resolve([]);
+    const [ai, avoid] = await Promise.all([readyConfig(), avoidPromise]);
 
     const generated = await generateQuizQuestions(config, {
       signal: controller.signal,

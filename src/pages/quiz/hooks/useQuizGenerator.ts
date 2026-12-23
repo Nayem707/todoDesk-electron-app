@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { quizService } from "../services/quizService";
 import type { QuizConfigInput, QuizError, QuizGenerateProgress, QuizGenerateResponse, QuizSummary } from "../types/quiz";
-import { getErrorMessage } from "../../../utils/errors";
+import { getErrorCode, getErrorMessage } from "../../../utils/errors";
 
 type Inflight = {
   requestId: string;
@@ -33,7 +33,10 @@ export function useQuizGenerator() {
       session.error = result.error;
     } catch (generateError) {
       session.quiz = null;
-      session.error = { code: "GENERATION_FAILED", message: getErrorMessage(generateError, "The quiz could not be generated.") };
+      session.error = {
+        code: getErrorCode(generateError, "GENERATION_FAILED"),
+        message: getErrorMessage(generateError, "The quiz could not be generated."),
+      };
     } finally {
       if (session.inflight === inflight) {
         session.inflight = null;
