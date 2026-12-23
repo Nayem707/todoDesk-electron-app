@@ -1,12 +1,12 @@
 import { useState, type ComponentType } from "react";
 import { Gauge, Route, Search, Shield, type LucideIcon } from "lucide-react";
-import { patchAppSession } from "../../session/sessionClient";
-import type { WebAnalyzeToolId } from "../../types/session";
-import { cn } from "../../utils/cn";
-import { SeoToolkitPage } from "./SeoToolkitPage";
-import { TraceroutePage } from "./TraceroutePage";
-import { WebAuditPage } from "./WebAuditPage";
-import { WebScannerPage } from "./WebScannerPage";
+import { patchAppSession } from "../../../session/sessionClient";
+import type { WebAnalyzeToolId } from "../../../types/session";
+import { cn } from "../../../utils/cn";
+import { SeoToolkitPage } from "../seotoolkit/SeoToolkitPage";
+import { TraceroutePage } from "../traceroute/TraceroutePage";
+import { WebAuditPage } from "../audit/WebAuditPage";
+import { WebScannerPage } from "../scanner/WebScannerPage";
 
 type WebAnalyzeTool = WebAnalyzeToolId;
 

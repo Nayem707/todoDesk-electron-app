@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileSearch, Globe, History, Search } from "lucide-react";
 import { toast } from "sonner";
-import { AnalysisErrorCard } from "../../components/AnalysisErrorCard";
-import { AnalysisHistoryList, hostOf } from "../../components/AnalysisHistoryList";
-import { AnalysisProgress } from "../../components/AnalysisProgress";
-import { EmptyState } from "../../components/EmptyState";
-import { Tabs } from "../../components/Tabs";
-import { UrlAnalyzeForm } from "../../components/UrlAnalyzeForm";
-import { getSeoToolkitPane, setSeoToolkitPane, useSeoToolkit } from "../../hooks/useSeoToolkit";
-import { seoToolkitService } from "../../services/seoToolkitService";
-import type { GscSite, GscStatus, SeoIssue, SeoToolkitPane, SeoToolkitReport } from "../../types/seoToolkit";
-import { cn } from "../../utils/cn";
-import { getErrorMessage } from "../../utils/errors";
+import { AnalysisErrorCard } from "../../../components/AnalysisErrorCard";
+import { AnalysisHistoryList, hostOf } from "../../../components/AnalysisHistoryList";
+import { AnalysisProgress } from "../../../components/AnalysisProgress";
+import { EmptyState } from "../../../components/EmptyState";
+import { Tabs } from "../../../components/Tabs";
+import { UrlAnalyzeForm } from "../../../components/UrlAnalyzeForm";
+import { getSeoToolkitPane, setSeoToolkitPane, useSeoToolkit } from "../../../hooks/useSeoToolkit";
+import { seoToolkitService } from "../../../services/seoToolkitService";
+import type { GscSite, GscStatus, SeoIssue, SeoToolkitPane, SeoToolkitReport } from "../../../types/seoToolkit";
+import { cn } from "../../../utils/cn";
+import { getErrorMessage } from "../../../utils/errors";
 
 const SITEMAP_STEPS = [
   { id: "start", label: "Starting" },

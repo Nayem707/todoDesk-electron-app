@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
 import { History, Shield } from "lucide-react";
-import { AnalysisErrorCard, errorTitle } from "../../components/AnalysisErrorCard";
-import { AnalysisHistoryList } from "../../components/AnalysisHistoryList";
-import { AnalysisProgress } from "../../components/AnalysisProgress";
-import { EmptyState } from "../../components/EmptyState";
-import { Tabs } from "../../components/Tabs";
-import { UrlAnalyzeForm } from "../../components/UrlAnalyzeForm";
-import { getWebScannerPane, setWebScannerPane, useWebScanner } from "../../hooks/useWebScanner";
-import type { WebScanFinding, WebScanSeverity, WebScanStep } from "../../types/webScanner";
-import { cn } from "../../utils/cn";
+import { AnalysisErrorCard, errorTitle } from "../../../components/AnalysisErrorCard";
+import { AnalysisHistoryList } from "../../../components/AnalysisHistoryList";
+import { AnalysisProgress } from "../../../components/AnalysisProgress";
+import { EmptyState } from "../../../components/EmptyState";
+import { Tabs } from "../../../components/Tabs";
+import { UrlAnalyzeForm } from "../../../components/UrlAnalyzeForm";
+import { getWebScannerPane, setWebScannerPane, useWebScanner } from "../../../hooks/useWebScanner";
+import type { WebScanFinding, WebScanSeverity, WebScanStep } from "../../../types/webScanner";
+import { cn } from "../../../utils/cn";
 
 type Pane = "scan" | "history";
 

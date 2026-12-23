@@ -39,7 +39,7 @@ const AssistantPage = lazy(() =>
   import("./pages/assistant/AssistantPage").then((module) => ({ default: module.AssistantPage }))
 );
 const WebAnalyzePage = lazy(() =>
-  import("./pages/webanalize/WebAnalyzePage").then((module) => ({ default: module.WebAnalyzePage }))
+  import("./pages/webanalize/analize/WebAnalyzePage").then((module) => ({ default: module.WebAnalyzePage }))
 );
 const QuizPage = lazy(() =>
   import("./pages/quiz/QuizPage").then((module) => ({ default: module.QuizPage }))
@@ -107,7 +107,7 @@ function AppFrame() {
           import("./pages/clipboard/ClipboardPage"),
           import("./pages/markdown/MarkdownPage"),
           import("./pages/assistant/AssistantPage"),
-          import("./pages/webanalize/WebAnalyzePage"),
+          import("./pages/webanalize/analize/WebAnalyzePage"),
           import("./hooks/useWebScanner"),
           import("./hooks/useWebAudit"),
           import("./hooks/useTraceroute"),
