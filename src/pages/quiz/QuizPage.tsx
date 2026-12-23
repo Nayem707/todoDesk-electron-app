@@ -7,7 +7,7 @@ import { useQuizGenerator } from "./hooks/useQuizGenerator";
 import { quizService } from "./services/quizService";
 import { patchAppSession } from "../../session/sessionClient";
 import type { QuizAttempt, QuizConfigInput } from "./types/quiz";
-import { getErrorMessage } from "../../utils/errors";
+import { getErrorCategory, getErrorMessage } from "../../utils/errors";
 import { CreateQuiz } from "./CreateQuiz";
 import { QuizAiSettings } from "./QuizAiSettings";
 import { QuizDashboard } from "./QuizDashboard";
@@ -59,7 +59,11 @@ export function QuizPage() {
           setConflictQuizId(quizId);
         }
       } catch (error) {
-        toast.error(getErrorMessage(error, "The quiz could not be started."));
+        const fallback =
+          getErrorCategory(error) === "not_found"
+            ? "This quiz no longer exists."
+            : "The quiz could not be started.";
+        toast.error(getErrorMessage(error, fallback));
       }
     },
     [go]
