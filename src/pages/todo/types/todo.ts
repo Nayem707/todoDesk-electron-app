@@ -2,17 +2,6 @@ export type Priority = "low" | "medium" | "high";
 
 export type TodoScreen = "projects" | "project" | "list";
 
-export type TodoListFilter =
-  | "all"
-  | "available"
-  | "today"
-  | "upcoming"
-  | "completed"
-  | "high";
-
-/** @deprecated Use TodoListFilter. */
-export type TodoTab = TodoListFilter;
-
 export type FilterOption =
   | "all"
   | "completed"
@@ -20,7 +9,10 @@ export type FilterOption =
   | "high"
   | "medium"
   | "low"
-  | "overdue";
+  | "today"
+  | "upcoming"
+  | "overdue"
+  | "additional";
 
 export type SortOption = "newest" | "oldest" | "dueDate" | "priority" | "alphabetical";
 
@@ -112,6 +104,7 @@ export interface Todo {
   priority: Priority;
   dueDate: string | null;
   tags: string[];
+  additional: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -123,6 +116,7 @@ export interface TodoInput {
   priority: Priority;
   dueDate: string | null;
   tags: string[];
+  additional?: boolean;
   completed?: boolean;
 }
 
@@ -139,5 +133,4 @@ export interface TodoNavState {
   screen: TodoScreen;
   projectId: string | null;
   listId: string | null;
-  filter: TodoListFilter;
 }

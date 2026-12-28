@@ -126,6 +126,14 @@ for (const url of ["javascript:alert(1)", "file:///C:/x", "not a link", ""]) {
 }
 projects.deleteProject(linked.id);
 
+console.log("\nAdditional tasks");
+const plain = todos.createTodo({ listId: general.id, title: "Plain" });
+const extra = todos.createTodo({ listId: general.id, title: "Extra", additional: true });
+check("defaults to false", plain.additional === false);
+check("additional saved", todos.getTodoById(extra.id).additional === true);
+check("kept when toggled", todos.toggleTodo(extra.id).additional === true);
+check("can be cleared", todos.updateTodo(extra.id, { additional: false }).additional === false);
+
 console.log("\nFailures and persistence");
 check("invalid project id", failure(() => getProjectActivities({}))?.category === "validation");
 check("unknown project", failure(() => getProjectActivities("missing"))?.category === "not_found");

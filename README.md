@@ -109,7 +109,6 @@ When the window opens you will see:
 - A **custom title bar** (minimize, maximize/restore, close)
 - A **sidebar** with Todo, Clipboard, Markdown, Assistant, and Settings
 - A **New Task** button
-- **Todo tabs** on the Todo page (Overview, All Tasks, Today, Upcoming, Completed, High Priority)
 
 Tasks, clipboard history, and saved Markdown documents persist after you close and reopen the app.
 
@@ -139,23 +138,8 @@ If **Confirm before deleting tasks** is enabled in Settings, delete asks for con
 On task pages you can:
 
 - **Search** by title, description, or tags (`Ctrl+F` / `Cmd+F`)
-- **Filter:** All, Pending, Completed, High / Medium / Low Priority, Overdue
+- **Filter:** All, Pending, Completed, High / Medium / Low Priority, Today, Upcoming, Overdue, Additional
 - **Sort:** Newest, Oldest, Due Date, Priority, Alphabetical
-
-### Todo tabs
-
-Click **Todo** in the sidebar. The page uses tabs for the old sidebar views:
-
-| Tab           | Shows                                             |
-| ------------- | ------------------------------------------------- |
-| Overview      | Counts plus Today, Upcoming, and Recently created |
-| All Tasks     | Every task                                        |
-| Today         | Incomplete tasks due today                        |
-| Upcoming      | Incomplete tasks due after today                  |
-| Completed     | Finished tasks                                    |
-| High Priority | Incomplete high-priority tasks                    |
-
-The active tab is underlined. Returning from Clipboard, Markdown, or Settings keeps your last Todo tab.
 
 ### Clipboard
 

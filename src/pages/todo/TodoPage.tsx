@@ -4,7 +4,7 @@ import { ListNameModal } from "./components/ListNameModal";
 import { ProjectModal } from "./components/ProjectModal";
 import { useSettings } from "../settings/store/SettingsProvider";
 import { useTodos } from "./store/TodoProvider";
-import type { Project, TaskList, Todo, TodoListFilter } from "./types/todo";
+import type { Project, TaskList, Todo } from "./types/todo";
 import { ProjectDetailsPage } from "./ProjectDetailsPage";
 import { ProjectListPage } from "./ProjectListPage";
 import { setTodoNav, todoNav } from "./store/todoNav";
@@ -44,7 +44,6 @@ export function TodoPage({
   const [screen, setScreen] = useState(todoNav.screen);
   const [projectId, setProjectId] = useState(todoNav.projectId);
   const [listId, setListId] = useState(todoNav.listId);
-  const [filter, setFilter] = useState<TodoListFilter>(todoNav.filter);
 
   const [projectQuery, setProjectQuery] = useState(DEFAULT_PROJECT_QUERY);
   const [projectModalOpen, setProjectModalOpen] = useState(false);
@@ -64,25 +63,21 @@ export function TodoPage({
       screen: typeof todoNav.screen;
       projectId?: string | null;
       listId?: string | null;
-      filter?: TodoListFilter;
     }) => {
       const project = next.projectId === undefined ? projectId : next.projectId;
       const list = next.listId === undefined ? listId : next.listId;
-      const nextFilter = next.filter ?? filter;
       setScreen(next.screen);
       setProjectId(project);
       setListId(list);
-      setFilter(nextFilter);
       setTodoNav({
         screen: next.screen,
         projectId: project,
         listId: list,
-        filter: nextFilter,
       });
       setActiveProjectId(project);
       setActiveListId(list);
     },
-    [filter, listId, projectId, setActiveListId, setActiveProjectId]
+    [listId, projectId, setActiveListId, setActiveProjectId]
   );
 
   useEffect(() => {
@@ -209,8 +204,6 @@ export function TodoPage({
           listId={activeList.id}
           listName={activeList.name}
           projectName={activeProject.name}
-          filter={filter}
-          onFilterChange={(next) => go({ screen: "list", filter: next })}
           searchRef={searchRef}
           onBack={() => go({ screen: "project", listId: null })}
           onCreate={onCreateTask}

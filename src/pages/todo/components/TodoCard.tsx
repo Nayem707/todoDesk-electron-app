@@ -74,6 +74,11 @@ export function TodoCard({ todo, onToggle, onEdit, onDelete }: TodoCardProps) {
               {formatDueDate(todo.dueDate)}
               {overdue ? " · Overdue" : ""}
             </span>
+            {todo.additional ? (
+              <span className="rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-800 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-200">
+                Additional
+              </span>
+            ) : null}
             {todo.tags.map((tag) => (
               <span
                 key={tag}

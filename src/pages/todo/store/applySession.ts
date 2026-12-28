@@ -10,6 +10,5 @@ export function applyTodoSession(session: AppSession) {
     screen: session.todo.screen || "projects",
     projectId: session.todo.projectId ?? null,
     listId: session.todo.listId ?? null,
-    filter: session.todo.filter || "all",
   });
 }

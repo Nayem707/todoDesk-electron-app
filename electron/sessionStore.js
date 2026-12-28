@@ -13,7 +13,6 @@ const DEFAULT_SESSION = {
     screen: "projects",
     projectId: null,
     listId: null,
-    filter: "all",
   },
   webAnalyze: { tool: "webScanner" },
   webScanner: { url: "", pane: "scan" },

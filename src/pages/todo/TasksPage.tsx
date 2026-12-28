@@ -1,55 +1,16 @@
 import { useMemo, useState, type RefObject } from "react";
-import {
-  ArrowLeft,
-  CalendarClock,
-  CheckCircle2,
-  Circle,
-  Flame,
-  ListTodo,
-  Plus,
-  Sun,
-} from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { FilterBar } from "./components/FilterBar";
 import { SearchBar } from "../../components/ui/SearchBar";
-import { Tabs, type TabItem } from "../../components/ui/Tabs";
 import { TodoList } from "./components/TodoList";
 import { useTodos } from "./store/TodoProvider";
-import type {
-  FilterOption,
-  SortOption,
-  Todo,
-  TodoListFilter,
-} from "./types/todo";
-import { countForView, queryTodos } from "./utils/todoFilters";
-
-const LIST_TABS: {
-  id: TodoListFilter;
-  label: string;
-  icon: TabItem["icon"];
-}[] = [
-  { id: "all", label: "All Tasks", icon: ListTodo },
-  { id: "available", label: "Available", icon: Circle },
-  { id: "completed", label: "Completed", icon: CheckCircle2 },
-  { id: "today", label: "Today", icon: Sun },
-  { id: "upcoming", label: "Upcoming", icon: CalendarClock },
-  { id: "high", label: "High Priority", icon: Flame },
-];
-
-const TITLES: Record<TodoListFilter, string> = {
-  all: "All Tasks",
-  available: "Available",
-  today: "Today",
-  upcoming: "Upcoming",
-  completed: "Completed",
-  high: "High Priority",
-};
+import type { FilterOption, SortOption, Todo } from "./types/todo";
+import { queryTodos } from "./utils/todoFilters";
 
 interface TasksPageProps {
   listId: string;
   listName: string;
   projectName: string;
-  filter: TodoListFilter;
-  onFilterChange: (filter: TodoListFilter) => void;
   searchRef: RefObject<HTMLInputElement | null>;
   onBack: () => void;
   onCreate: () => void;
@@ -61,8 +22,6 @@ export function TasksPage({
   listId,
   listName,
   projectName,
-  filter,
-  onFilterChange,
   searchRef,
   onBack,
   onCreate,
@@ -73,6 +32,7 @@ export function TasksPage({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<FilterOption>("all");
   const [sort, setSort] = useState<SortOption>("newest");
+  const filtered = Boolean(search) || statusFilter !== "all";
 
   const listTodos = useMemo(
     () => todos.filter((todo) => todo.listId === listId),
@@ -85,15 +45,9 @@ export function TasksPage({
         search,
         filter: statusFilter,
         sort,
-        view: filter,
       }),
-    [listTodos, search, statusFilter, sort, filter]
+    [listTodos, search, statusFilter, sort]
   );
-
-  const items: TabItem<TodoListFilter>[] = LIST_TABS.map((item) => ({
-    ...item,
-    count: countForView(listTodos, item.id),
-  }));
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-6">
@@ -122,16 +76,10 @@ export function TasksPage({
         </button>
       </div>
 
-      <Tabs
-        items={items}
-        value={filter}
-        onChange={onFilterChange}
-        ariaLabel="Task list views"
-      />
-
       <div className="flex flex-wrap items-center gap-2">
         <SearchBar value={search} onChange={setSearch} inputRef={searchRef} />
         <FilterBar
+          todos={listTodos}
           filter={statusFilter}
           sort={sort}
           onFilterChange={setStatusFilter}
@@ -151,9 +99,9 @@ export function TasksPage({
       ) : (
         <TodoList
           todos={visible}
-          emptyTitle={search ? "No matching tasks" : `No ${TITLES[filter].toLowerCase()}`}
+          emptyTitle={filtered ? "No matching tasks" : "No tasks yet"}
           emptyDescription={
-            search
+            filtered
               ? "Try a different search, filter, or sort."
               : "Create a task in this list to get started."
           }

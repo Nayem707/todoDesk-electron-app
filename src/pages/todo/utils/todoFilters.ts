@@ -31,34 +31,17 @@ export function matchesFilter(todo: Todo, filter: FilterOption) {
       return todo.priority === "medium";
     case "low":
       return todo.priority === "low";
-    case "overdue":
-      return isOverdue(todo.dueDate, todo.completed);
-    default:
-      return true;
-  }
-}
-
-export function matchesView(todo: Todo, view: string) {
-  switch (view) {
-    case "all":
-      return true;
-    case "available":
-      return !todo.completed;
     case "today":
       return isToday(todo.dueDate) && !todo.completed;
     case "upcoming":
       return isUpcoming(todo.dueDate) && !todo.completed;
-    case "completed":
-      return todo.completed;
-    case "high":
-      return todo.priority === "high" && !todo.completed;
+    case "overdue":
+      return isOverdue(todo.dueDate, todo.completed);
+    case "additional":
+      return todo.additional;
     default:
       return true;
   }
-}
-
-export function countForView(todos: Todo[], view: string) {
-  return todos.filter((todo) => matchesView(todo, view)).length;
 }
 
 export function sortTodos(todos: Todo[], sortBy: SortOption) {
@@ -98,14 +81,11 @@ export function sortTodos(todos: Todo[], sortBy: SortOption) {
 
 export function queryTodos(
   todos: Todo[],
-  options: { search: string; filter: FilterOption; sort: SortOption; view?: string }
+  options: { search: string; filter: FilterOption; sort: SortOption }
 ) {
   return sortTodos(
     todos.filter(
-      (todo) =>
-        matchesView(todo, options.view ?? "all") &&
-        matchesSearch(todo, options.search) &&
-        matchesFilter(todo, options.filter)
+      (todo) => matchesSearch(todo, options.search) && matchesFilter(todo, options.filter)
     ),
     options.sort
   );

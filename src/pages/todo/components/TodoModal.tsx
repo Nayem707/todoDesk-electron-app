@@ -18,6 +18,7 @@ const emptyForm: TodoInput = {
   priority: "medium",
   dueDate: null,
   tags: [],
+  additional: false,
 };
 
 export function TodoModal({ open, todo, onClose, onSubmit }: TodoModalProps) {
@@ -38,6 +39,7 @@ export function TodoModal({ open, todo, onClose, onSubmit }: TodoModalProps) {
         priority: todo.priority,
         dueDate: todo.dueDate,
         tags: todo.tags,
+        additional: todo.additional,
       });
     } else {
       setForm(emptyForm);
@@ -140,6 +142,18 @@ export function TodoModal({ open, todo, onClose, onSubmit }: TodoModalProps) {
             error={errors.tags}
           />
         </Field>
+
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={Boolean(form.additional)}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, additional: event.target.checked }))
+            }
+            className="h-4 w-4 cursor-pointer accent-[rgb(var(--accent))]"
+          />
+          Additional task
+        </label>
       </div>
 
       <div className="mt-5 flex justify-end gap-2">

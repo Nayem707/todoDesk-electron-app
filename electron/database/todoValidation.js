@@ -68,5 +68,6 @@ export function validateTodoInput(input = {}, { requireTitle = true } = {}) {
     dueDate: normalizeDueDate(input.dueDate),
     tags: normalizeTags(input.tags),
     completed: Boolean(input.completed),
+    additional: Boolean(input.additional),
   };
 }

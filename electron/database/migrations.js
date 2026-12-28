@@ -673,6 +673,18 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    version: 21,
+    name: "todo-additional",
+    up(db) {
+      const columns = db.exec("PRAGMA table_info(todos)")[0]?.values?.map(
+        (row) => row[1]
+      ) ?? [];
+      if (!columns.includes("additional")) {
+        db.run(`ALTER TABLE todos ADD COLUMN additional INTEGER NOT NULL DEFAULT 0;`);
+      }
+    },
+  },
 ];
 
 /**

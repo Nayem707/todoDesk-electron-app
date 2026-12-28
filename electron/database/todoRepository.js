@@ -26,6 +26,7 @@ function mapRow(row) {
     priority: row.priority,
     dueDate: row.dueDate || null,
     tags: parseTags(row.tags),
+    additional: Boolean(row.additional),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -138,14 +139,15 @@ export function createTodo(input) {
     priority: payload.priority,
     dueDate: payload.dueDate,
     tags: payload.tags,
+    additional: payload.additional,
     createdAt: timestamp,
     updatedAt: timestamp,
   };
 
   run(
     `INSERT INTO todos
-      (id, listId, title, description, completed, priority, dueDate, tags, createdAt, updatedAt)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, listId, title, description, completed, priority, dueDate, tags, additional, createdAt, updatedAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       todo.id,
       todo.listId,
@@ -155,6 +157,7 @@ export function createTodo(input) {
       todo.priority,
       todo.dueDate,
       JSON.stringify(todo.tags),
+      todo.additional ? 1 : 0,
       todo.createdAt,
       todo.updatedAt,
     ]
@@ -180,6 +183,7 @@ export function updateTodo(id, input) {
       dueDate: input.dueDate === undefined ? existing.dueDate : input.dueDate,
       tags: input.tags ?? existing.tags,
       completed: input.completed ?? existing.completed,
+      additional: input.additional ?? existing.additional,
     },
     { requireTitle: true }
   );
@@ -188,7 +192,7 @@ export function updateTodo(id, input) {
 
   run(
     `UPDATE todos
-     SET listId = ?, title = ?, description = ?, completed = ?, priority = ?, dueDate = ?, tags = ?, updatedAt = ?
+     SET listId = ?, title = ?, description = ?, completed = ?, priority = ?, dueDate = ?, tags = ?, additional = ?, updatedAt = ?
      WHERE id = ?`,
     [
       listId,
@@ -198,6 +202,7 @@ export function updateTodo(id, input) {
       payload.priority,
       payload.dueDate,
       JSON.stringify(payload.tags),
+      payload.additional ? 1 : 0,
       updatedAt,
       id,
     ]

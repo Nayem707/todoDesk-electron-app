@@ -1,6 +1,6 @@
 import type { ClipboardFilter, ClipboardSort } from "../pages/clipboard/types/clipboard";
 import type { AppView } from "./app";
-import type { TodoListFilter, TodoScreen } from "../pages/todo/types/todo";
+import type { TodoScreen } from "../pages/todo/types/todo";
 
 export type WebAnalyzeToolId = "webScanner" | "webAudit" | "traceroute" | "seoToolkit";
 
@@ -13,7 +13,6 @@ export interface AppSession {
     screen: TodoScreen;
     projectId: string | null;
     listId: string | null;
-    filter: TodoListFilter;
   };
   webAnalyze: { tool: WebAnalyzeToolId };
   webScanner: { url: string; pane: string };
