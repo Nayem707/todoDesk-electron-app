@@ -1,6 +1,18 @@
 import { useMemo, useRef, type RefObject } from "react";
-import { Activity, AlarmClock, CheckCircle2, FolderKanban, ListTodo, Plus } from "lucide-react";
+import {
+  Activity,
+  AlarmClock,
+  CheckCircle2,
+  Circle,
+  CirclePause,
+  FolderKanban,
+  ListTodo,
+  Loader,
+  Plus,
+  type LucideIcon,
+} from "lucide-react";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { FilterDropdown } from "../../components/ui/FilterDropdown";
 import { SearchBar } from "../../components/ui/SearchBar";
 import { ProjectCard } from "./components/ProjectCard";
 import {
@@ -19,6 +31,16 @@ import {
   type ProjectQuery,
   type ProjectSort,
 } from "./utils/projectFilters";
+
+const FILTER_ICONS: Record<ProjectFilter, LucideIcon> = {
+  all: FolderKanban,
+  active: Activity,
+  in_progress: Loader,
+  not_started: Circle,
+  on_hold: CirclePause,
+  completed: CheckCircle2,
+  overdue: AlarmClock,
+};
 
 const selectClass =
   "rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[rgb(var(--accent))]";
@@ -127,18 +149,16 @@ export function ProjectListPage({
               placeholder="Search projects or lists"
               ariaLabel="Search projects"
             />
-            <select
+            <FilterDropdown
+              items={PROJECT_FILTERS.map((item) => ({
+                ...item,
+                icon: FILTER_ICONS[item.id],
+                count: counts[item.id],
+              }))}
               value={query.filter}
-              onChange={(event) => update({ filter: event.target.value as ProjectFilter })}
-              className={selectClass}
-              aria-label="Filter projects"
-            >
-              {PROJECT_FILTERS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label} ({counts[item.id]})
-                </option>
-              ))}
-            </select>
+              onChange={(filter) => update({ filter })}
+              ariaLabel="Filter projects"
+            />
             <select
               value={query.sort}
               onChange={(event) => update({ sort: event.target.value as ProjectSort })}
