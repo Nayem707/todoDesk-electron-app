@@ -9,6 +9,7 @@ import { ProjectDetailsPage } from "./ProjectDetailsPage";
 import { ProjectListPage } from "./ProjectListPage";
 import { setTodoNav, todoNav } from "./store/todoNav";
 import { TasksPage } from "./TasksPage";
+import { DEFAULT_PROJECT_QUERY } from "./utils/projectFilters";
 
 interface TodoPageProps {
   searchRef: RefObject<HTMLInputElement | null>;
@@ -45,6 +46,7 @@ export function TodoPage({
   const [listId, setListId] = useState(todoNav.listId);
   const [filter, setFilter] = useState<TodoListFilter>(todoNav.filter);
 
+  const [projectQuery, setProjectQuery] = useState(DEFAULT_PROJECT_QUERY);
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [pendingDeleteProject, setPendingDeleteProject] = useState<Project | null>(
@@ -152,6 +154,9 @@ export function TodoPage({
         <ProjectListPage
           projects={projects}
           loading={loading}
+          query={projectQuery}
+          onQueryChange={setProjectQuery}
+          searchRef={searchRef}
           onCreate={() => {
             setEditingProject(null);
             setProjectModalOpen(true);

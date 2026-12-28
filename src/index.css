@@ -55,9 +55,12 @@ select {
 }
 
 input,
-textarea,
-select {
+textarea {
   user-select: text;
+}
+
+select:not(:disabled) {
+  cursor: pointer;
 }
 
 .titlebar-drag {

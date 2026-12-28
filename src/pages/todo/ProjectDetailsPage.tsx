@@ -1,7 +1,11 @@
-import { useMemo } from "react";
-import { ArrowLeft, Pencil, Plus } from "lucide-react";
+import { useMemo, useRef } from "react";
+import { ArrowLeft, Eye, Pencil, Plus } from "lucide-react";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ExpandableText } from "./components/ExpandableText";
+import {
+  ProjectDetailsDrawer,
+  type ProjectDetailsDrawerHandle,
+} from "./components/ProjectDetailsDrawer";
 import { ProjectStats } from "./components/ProjectStats";
 import { TaskListCard } from "./components/TaskListCard";
 import type { Project, TaskList, TaskListStatus } from "./types/todo";
@@ -38,6 +42,7 @@ export function ProjectDetailsPage({
   onDeleteList,
   onChangeListStatus,
 }: ProjectDetailsPageProps) {
+  const drawerRef = useRef<ProjectDetailsDrawerHandle>(null);
   const sortedLists = useMemo(
     () =>
       [...lists].sort(
@@ -75,14 +80,25 @@ export function ProjectDetailsPage({
             <p className="mt-1 text-sm text-[rgb(var(--muted))]">No description</p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onCreateList}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[rgb(var(--accent))] px-3 py-2 text-sm font-medium text-[rgb(var(--accent-foreground))]"
-        >
-          <Plus size={16} />
-          New List
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => drawerRef.current?.open(project.id)}
+            aria-haspopup="dialog"
+            className="inline-flex items-center gap-2 rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            <Eye size={16} />
+            Details
+          </button>
+          <button
+            type="button"
+            onClick={onCreateList}
+            className="inline-flex items-center gap-2 rounded-lg border border-transparent bg-[rgb(var(--accent))] px-3 py-2 text-sm font-medium text-[rgb(var(--accent-foreground))]"
+          >
+            <Plus size={16} />
+            New List
+          </button>
+        </div>
       </div>
 
       <section aria-label="Project overview">
@@ -128,6 +144,8 @@ export function ProjectDetailsPage({
           ))}
         </ul>
       )}
+
+      <ProjectDetailsDrawer ref={drawerRef} projects={[project]} />
     </div>
   );
 }

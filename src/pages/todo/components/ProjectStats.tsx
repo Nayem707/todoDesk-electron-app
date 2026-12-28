@@ -25,7 +25,7 @@ export function ProgressBar({ value }: { value: number }) {
   );
 }
 
-function StatCard({
+export function StatCard({
   icon: Icon,
   label,
   value,
