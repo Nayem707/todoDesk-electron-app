@@ -1,14 +1,13 @@
 import { getDb, schedulePersist } from "../database/connection.js";
 import { createAiConfigRepository } from "../database/aiConfigRepository.js";
 import { createQuizRepository } from "../database/quizRepository.js";
-import {
-  DEFAULT_OLLAMA_URL,
-  OllamaError,
-  chatJson,
-  checkConnection as checkOllama,
-  listModels,
-  normalizeOllamaUrl,
-} from "../ai/ollamaProvider.js";
+import { DEFAULT_OLLAMA_URL } from "../ai/ollamaProvider.js";
+import * as registry from "../database/aiRegistryRepository.js";
+import { adapterFor } from "../ai/adapters/index.js";
+import { providerType } from "../ai/aiCatalog.js";
+import { checkProvider, saveAssignment, saveModel } from "../ai/aiConfigService.js";
+import { AiError } from "../ai/aiErrors.js";
+import { purposeStatus, runTask } from "../ai/aiRouter.js";
 import { createQuizEngine } from "./quizEngine.js";
 import { QuizError, toUserError } from "./quizErrors.js";
 import { generateQuizQuestions } from "./quizGenerator.js";
@@ -21,7 +20,6 @@ export const DEFAULT_AI_CONFIG = { provider: "ollama", baseUrl: DEFAULT_OLLAMA_U
 /** Used to pick a sensible default when no model has been chosen yet. */
 const PREFERRED_MODELS = [/^qwen/i, /^llama/i, /^gemma/i, /^mistral/i, /^phi/i];
 const SPECIALIZED_MODEL = /embed|vl\b|vision|llava|bge|minilm|coder/i;
-const ANALYSIS_TIMEOUT_MS = 180_000;
 const RETRYABLE = new Set(["INVALID_RESPONSE", "AI_EMPTY", "AI_FAILED"]);
 
 const repo = createQuizRepository({ getDb, persist: schedulePersist });
@@ -37,7 +35,7 @@ function guard(fn, message = "Could not access the local quiz database. Try agai
   try {
     return fn();
   } catch (error) {
-    if (error instanceof QuizError || error instanceof OllamaError) {
+    if (error instanceof QuizError || error instanceof AiError) {
       throw error;
     }
     console.error("[quiz] database error", error);
@@ -48,41 +46,119 @@ function guard(fn, message = "Could not access the local quiz database. Try agai
 // ---------------------------------------------------------------------------------------------
 // AI configuration
 
+function defaultOllama() {
+  const servers = registry.listProviders().filter((p) => p.type === "ollama" && p.enabled);
+  const legacyUrl = aiConfig.get().baseUrl;
+  return servers.find((p) => p.baseUrl === legacyUrl) ?? servers[0] ?? null;
+}
+
+function assignedTarget() {
+  const assignment = registry.getAssignment("quiz");
+  const model = assignment?.primaryModelId ? registry.getModel(assignment.primaryModelId) : null;
+  const provider = model
+    ? registry.getProvider(model.providerId)
+    : defaultOllama();
+  return { assignment, model, provider };
+}
+
+const toOllamaModel = (item) => ({
+  name: item.modelId,
+  sizeBytes: item.metadata.sizeBytes ?? 0,
+  parameterSize: item.metadata.parameterSize ?? "",
+  family: item.metadata.family ?? "",
+  modifiedAt: "",
+});
+
 export function getAiConfig() {
-  return guard(() => aiConfig.get());
+  return guard(() => {
+    const { assignment, model, provider } = assignedTarget();
+    const backup = assignment?.fallbackModelId ? registry.getModel(assignment.fallbackModelId) : null;
+    const targets = [provider, backup && registry.getProvider(backup.providerId)].filter(Boolean);
+    return {
+      provider: provider?.type ?? "",
+      providerName: provider?.name ?? "",
+      local: targets.every((p) => providerType(p.type).category === "local"),
+      baseUrl: provider?.baseUrl ?? "",
+      model: model?.modelId ?? "",
+      temperature: aiConfig.get().temperature,
+    };
+  });
 }
 
-function normalizeAiConfig(input, base) {
-  const patch = input && typeof input === "object" ? input : {};
-  const merged = {
-    baseUrl: "baseUrl" in patch ? patch.baseUrl : base.baseUrl,
-    model: "model" in patch ? patch.model : base.model,
-    temperature: "temperature" in patch ? patch.temperature : base.temperature,
-  };
-  const baseUrl = normalizeOllamaUrl(merged.baseUrl);
-  const model = typeof merged.model === "string" ? merged.model.trim() : "";
-  if (model.length > 200 || (model && !/^[\w.\-:/@]+$/.test(model))) {
-    throw new QuizError("INVALID_CONFIG", "That model name is not valid.");
-  }
-  const temperature = Number(merged.temperature);
-  if (!Number.isFinite(temperature) || temperature < 0 || temperature > 1) {
-    throw new QuizError("INVALID_CONFIG", "Temperature must be between 0 and 1.");
-  }
-  return { provider: "ollama", baseUrl, model, temperature: Math.round(temperature * 100) / 100 };
-}
-
+/** Temperature is quiz-specific; a model change updates the shared Quiz Generation assignment. */
 export function saveAiConfig(patch) {
-  const next = normalizeAiConfig(patch, getAiConfig());
-  return guard(() => aiConfig.save(next), "Could not save the AI settings.");
+  const input = patch && typeof patch === "object" ? patch : {};
+  return guard(() => {
+    const legacy = aiConfig.get();
+    const temperature = Number(input.temperature ?? legacy.temperature);
+    if (!Number.isFinite(temperature) || temperature < 0 || temperature > 1) {
+      throw new QuizError("INVALID_CONFIG", "Temperature must be between 0 and 1.");
+    }
+    if (typeof input.model === "string" && input.model.trim()) {
+      const { provider } = assignedTarget();
+      if (!provider) {
+        throw new QuizError("INVALID_CONFIG", "Add an AI provider in Settings first.");
+      }
+      assignQuizModel(provider, input.model.trim());
+    }
+    aiConfig.save({ ...legacy, temperature: Math.round(temperature * 100) / 100 });
+    return getAiConfig();
+  }, "Could not save the AI settings.");
 }
 
-export function getModels(baseUrl) {
-  return listModels(normalizeOllamaUrl(typeof baseUrl === "string" ? baseUrl : getAiConfig().baseUrl));
+function assignQuizModel(provider, modelId) {
+  const adapter = adapterFor(provider);
+  const model =
+    registry.listModels().find((m) => m.providerId === provider.id && adapter.matches(m.modelId, modelId)) ??
+    saveModel({ providerId: provider.id, modelId, capabilities: ["text"] });
+  const current = registry.getAssignment("quiz");
+  saveAssignment("quiz", {
+    primaryModelId: model.id,
+    fallbackModelId: current?.fallbackModelId === model.id ? null : (current?.fallbackModelId ?? null),
+    enabled: true,
+  });
 }
 
-/** Test a configuration, including unsaved values from the settings form. */
-export function checkConnection(input) {
-  return checkOllama(normalizeAiConfig(input, getAiConfig()));
+export async function getModels() {
+  const { provider } = guard(assignedTarget);
+  if (!provider) {
+    return [];
+  }
+  const check = await checkProvider(provider, { fresh: true });
+  if (!check.connected) {
+    throw new AiError(check.code, check.message);
+  }
+  return check.models.map(toOllamaModel);
+}
+
+export async function checkConnection() {
+  const { assignment, model, provider } = guard(assignedTarget);
+  if (assignment?.enabled && !model && provider) {
+    const check = await checkProvider(provider, { fresh: true });
+    const models = check.models.map(toOllamaModel);
+    const empty = check.connected && !models.length;
+    return {
+      connected: check.connected,
+      baseUrl: provider.baseUrl,
+      version: null,
+      models,
+      model: "",
+      modelAvailable: false,
+      code: empty ? "NO_MODELS" : check.code,
+      message: empty ? "Ollama is running but has no models installed. Run: ollama pull llama3.2" : check.message,
+    };
+  }
+  const status = await purposeStatus("quiz", { fresh: true });
+  return {
+    connected: status.connected,
+    baseUrl: status.provider?.baseUrl ?? "",
+    version: null,
+    models: status.models.map(toOllamaModel),
+    model: status.model?.modelId ?? "",
+    modelAvailable: status.ready,
+    code: status.code,
+    message: status.message,
+  };
 }
 
 export function pickDefaultModel(models) {
@@ -96,37 +172,33 @@ export function pickDefaultModel(models) {
   return names.find((name) => !SPECIALIZED_MODEL.test(name)) ?? names[0] ?? "";
 }
 
-/** Verify Ollama and the model before any generation; picks a default model on first use. */
+/** Verify the assigned model before generation; picks a default Ollama model on first use. */
 async function readyConfig() {
-  let config = getAiConfig();
-  const status = await checkOllama(config);
-  if (!status.connected) {
-    throw new QuizError(status.code ?? "OLLAMA_UNAVAILABLE", status.message);
+  const status = await checkConnection();
+  if (!status.connected || status.code === "NO_MODELS") {
+    throw new QuizError(status.code ?? "PROVIDER_UNAVAILABLE", status.message);
   }
-  if (status.models.length === 0) {
-    throw new QuizError("NO_MODELS", status.message);
-  }
-  if (!config.model) {
-    config = guard(() => aiConfig.save({ ...config, model: pickDefaultModel(status.models) }));
+  const { model, provider } = guard(assignedTarget);
+  if (!model) {
+    guard(() => assignQuizModel(provider, pickDefaultModel(status.models)));
   } else if (!status.modelAvailable) {
     throw new QuizError("MODEL_UNAVAILABLE", `${status.message} Or choose another model in AI Settings.`);
   }
-  return config;
+  return getAiConfig();
 }
 
-function askModel(config, { system, prompt, schema, timeoutMs, signal }) {
-  return chatJson({
-    baseUrl: config.baseUrl,
-    model: config.model,
+async function askModel(config, { system, prompt, schema, signal }) {
+  const result = await runTask("quiz", {
     temperature: config.temperature,
     messages: [
       { role: "system", content: system },
       { role: "user", content: prompt },
     ],
     schema,
-    timeoutMs,
     signal,
   });
+  config.model = result.model;
+  return result;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -185,7 +257,7 @@ export async function generateQuiz(rawConfig, { requestId, emit } = {}) {
     if (controller.signal.aborted) {
       return { quiz: null, error: { code: "CANCELLED", message: "Quiz generation was cancelled." } };
     }
-    if (!(error instanceof QuizError) && !(error instanceof OllamaError)) {
+    if (!(error instanceof QuizError) && !(error instanceof AiError)) {
       console.error("[quiz] generation failed", error);
     }
     return {
@@ -299,7 +371,6 @@ export async function analyzePerformance(attemptId, { force = false } = {}) {
       system: ANALYSIS_SYSTEM_PROMPT,
       prompt: buildAnalysisPrompt(analysisData(attempt)),
       schema: ANALYSIS_SCHEMA,
-      timeoutMs: ANALYSIS_TIMEOUT_MS,
     };
     let analysis = null;
     for (let attemptNumber = 1; attemptNumber <= 2 && !analysis; attemptNumber += 1) {

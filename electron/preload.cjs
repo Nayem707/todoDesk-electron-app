@@ -61,24 +61,40 @@ contextBridge.exposeInMainWorld("markdownAPI", {
 });
 
 contextBridge.exposeInMainWorld("aiAPI", {
-  getStatus: () => invoke("ai:status"),
-  getVisionStatus: () => invoke("ai:visionStatus"),
+  getStatus: (purpose, fresh) => invoke("ai:status", purpose, fresh),
+  getVisionStatus: (fresh) => invoke("ai:visionStatus", fresh),
   getConversations: () => invoke("ai:getConversations"),
   createConversation: () => invoke("ai:createConversation"),
   getConversation: (id) => invoke("ai:getConversation", id),
   deleteConversation: (id) => invoke("ai:deleteConversation", id),
   getDraft: () => invoke("ai:getDraft"),
   saveDraft: (content) => invoke("ai:saveDraft", content),
-  sendMessage: (conversationId, content) =>
-    invoke("ai:sendMessage", conversationId, content),
+  sendMessage: (conversationId, content, purpose) =>
+    invoke("ai:sendMessage", conversationId, content, purpose),
   sendImageMessage: (conversationId, content, image) =>
     invoke("ai:sendImageMessage", conversationId, content, image),
-  retry: (conversationId) => invoke("ai:retry", conversationId),
+  retry: (conversationId, purpose) => invoke("ai:retry", conversationId, purpose),
   onStream: (callback) => {
     const listener = (_event, payload) => callback(payload);
     ipcRenderer.on("ai:stream", listener);
     return () => ipcRenderer.removeListener("ai:stream", listener);
   },
+});
+
+contextBridge.exposeInMainWorld("aiConfigAPI", {
+  get: () => invoke("aiConfig:get"),
+  saveProvider: (input) => invoke("aiConfig:saveProvider", input),
+  deleteProvider: (id) => invoke("aiConfig:deleteProvider", id),
+  testProvider: (id) => invoke("aiConfig:testProvider", id),
+  discoverModels: (id) => invoke("aiConfig:discoverModels", id),
+  addDiscovered: (id, modelIds) => invoke("aiConfig:addDiscovered", id, modelIds),
+  saveModel: (input) => invoke("aiConfig:saveModel", input),
+  deleteModel: (id) => invoke("aiConfig:deleteModel", id),
+  testModel: (id) => invoke("aiConfig:testModel", id),
+  saveAssignment: (purpose, input) => invoke("aiConfig:saveAssignment", purpose, input),
+  savePreferences: (input) => invoke("aiConfig:savePreferences", input),
+  getUsage: () => invoke("aiConfig:getUsage"),
+  clearUsage: () => invoke("aiConfig:clearUsage"),
 });
 
 contextBridge.exposeInMainWorld("webScannerAPI", {

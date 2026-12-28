@@ -2,6 +2,7 @@ import type {
   AiConversation,
   AiConversationBundle,
   AiImagePayload,
+  AiMode,
   AiSendResult,
   AiStatus,
   AiStreamEvent,
@@ -16,22 +17,22 @@ function api() {
 }
 
 export const aiService = {
-  status: () => unwrap(api().getStatus()),
-  visionStatus: () => unwrap(api().getVisionStatus()),
+  status: (purpose?: AiMode, fresh?: boolean) => unwrap(api().getStatus(purpose, fresh)),
+  visionStatus: (fresh?: boolean) => unwrap(api().getVisionStatus(fresh)),
   getConversations: () => unwrap(api().getConversations()),
   createConversation: () => unwrap(api().createConversation()),
   getConversation: (id: string) => unwrap(api().getConversation(id)),
   deleteConversation: (id: string) => unwrap(api().deleteConversation(id)),
   getDraft: () => unwrap(api().getDraft()),
   saveDraft: (content: string) => unwrap(api().saveDraft(content)),
-  sendMessage: (conversationId: string | null, content: string) =>
-    unwrap(api().sendMessage(conversationId, content)),
+  sendMessage: (conversationId: string | null, content: string, purpose?: AiMode) =>
+    unwrap(api().sendMessage(conversationId, content, purpose)),
   sendImageMessage: (
     conversationId: string | null,
     content: string,
     image: AiImagePayload
   ) => unwrap(api().sendImageMessage(conversationId, content, image)),
-  retry: (conversationId: string) => unwrap(api().retry(conversationId)),
+  retry: (conversationId: string, purpose?: AiMode) => unwrap(api().retry(conversationId, purpose)),
   onStream: (callback: (event: AiStreamEvent) => void) => api().onStream(callback),
 };
 

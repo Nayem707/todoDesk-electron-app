@@ -204,7 +204,9 @@ export interface QuizStats {
 }
 
 export interface QuizAiConfig {
-  provider: "ollama";
+  provider: string;
+  providerName?: string;
+  local?: boolean;
   baseUrl: string;
   model: string;
   temperature: number;

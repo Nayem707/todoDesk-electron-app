@@ -15,14 +15,14 @@ export function AiStatusBadge({
   onClick: () => void;
 }) {
   const ready = Boolean(status?.connected && (status.modelAvailable || (!config?.model && status.models.length > 0)));
-  let label = "Checking Ollama…";
+  let label = "Checking AI…";
   if (!checking && status) {
     if (!status.connected) {
-      label = "Ollama offline";
+      label = "AI unavailable";
     } else if (!config?.model) {
       label = status.models.length ? "Model: automatic" : "No models installed";
     } else {
-      label = status.modelAvailable ? config.model : `${config.model} missing`;
+      label = status.modelAvailable ? status.model || config.model : `${config.model} missing`;
     }
   }
   return (

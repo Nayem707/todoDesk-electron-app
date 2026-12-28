@@ -17,7 +17,7 @@ export function useQuizAi() {
   const loadSeq = useRef(0);
 
   /**
-   * Check Ollama with `input` (unsaved form values) or the saved configuration. Only checks of the
+   * Check the AI model with `input` (unsaved form values) or the saved configuration. Only checks of the
    * saved configuration update the shared status; form checks are returned to the caller.
    */
   const check = useCallback(async (input?: Partial<QuizAiConfig>) => {
@@ -32,7 +32,7 @@ export function useQuizAi() {
       }
       return next;
     } catch (error) {
-      toast.error(getErrorMessage(error, "Could not check the Ollama connection."));
+      toast.error(getErrorMessage(error, "Could not check the AI connection."));
       return null;
     } finally {
       if (mountedRef.current) {

@@ -22,6 +22,7 @@ import type {
   AiConversation,
   AiImagePayload,
   AiMessage,
+  AiMode,
   AiSendResult,
   AiStatus,
   AiStreamEvent,
@@ -68,6 +69,8 @@ export function AssistantPage() {
   const [loadingChat, setLoadingChat] = useState(false);
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [visionStatus, setVisionStatus] = useState<AiStatus | null>(null);
+  const [mode, setMode] = useState<AiMode>("assistant");
+  const modeRef = useRef<AiMode>("assistant");
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
   const [generationFailed, setGenerationFailed] = useState(false);
@@ -202,31 +205,31 @@ export function AssistantPage() {
     }
   };
 
-  const refreshStatus = async () => {
+  const refreshStatus = async (fresh = false) => {
     setChecking(true);
+    const requested = modeRef.current;
     try {
       const [chatStatus, vision] = await Promise.all([
-        aiService.status(),
-        aiService.visionStatus(),
+        aiService.status(requested, fresh),
+        aiService.visionStatus(fresh),
       ]);
+      if (requested !== modeRef.current) {
+        return;
+      }
       setStatus(chatStatus);
       setVisionStatus(vision);
       if (chatStatus.available && chatStatus.modelReady) {
         setError("");
       }
     } catch (loadError) {
-      setStatus({
+      const failed = {
         available: false,
         modelReady: false,
-        model: "llama3.2",
-        message: getErrorMessage(loadError, "Could not reach Ollama."),
-      });
-      setVisionStatus({
-        available: false,
-        modelReady: false,
-        model: "qwen2.5vl",
-        message: getErrorMessage(loadError, "Could not reach Ollama."),
-      });
+        model: "",
+        message: getErrorMessage(loadError, "Could not check the AI model."),
+      };
+      setStatus(failed);
+      setVisionStatus(failed);
     } finally {
       setChecking(false);
     }
@@ -414,30 +417,27 @@ export function AssistantPage() {
     };
 
     const poll = async () => {
+      const requested = modeRef.current;
       try {
         const [chatStatus, vision] = await Promise.all([
-          aiService.status(),
+          aiService.status(requested),
           aiService.visionStatus(),
         ]);
-        if (mounted) {
+        if (mounted && requested === modeRef.current) {
           setStatus(chatStatus);
           setVisionStatus(vision);
           setChecking(false);
         }
       } catch {
         if (mounted) {
-          setStatus({
+          const failed = {
             available: false,
             modelReady: false,
-            model: "llama3.2",
-            message: "Could not reach Ollama.",
-          });
-          setVisionStatus({
-            available: false,
-            modelReady: false,
-            model: "qwen2.5vl",
-            message: "Could not reach Ollama.",
-          });
+            model: "",
+            message: "Could not check the AI model.",
+          };
+          setStatus(failed);
+          setVisionStatus(failed);
           setChecking(false);
         }
       } finally {
@@ -606,7 +606,7 @@ export function AssistantPage() {
     setDraft("");
     setMessages((current) => [...current, { role: "user", content }]);
     const ok = await runGeneration(() =>
-      aiService.sendMessage(activeId, content),
+      aiService.sendMessage(activeId, content, mode),
     );
     if (ok) {
       clearDraft();
@@ -619,7 +619,7 @@ export function AssistantPage() {
     if (!activeId || sending) {
       return;
     }
-    await runGeneration(() => aiService.retry(activeId));
+    await runGeneration(() => aiService.retry(activeId, mode));
   };
 
   const usingVision = Boolean(pendingImage || analyzingImage);
@@ -632,9 +632,13 @@ export function AssistantPage() {
         : !activeStatus.modelReady
           ? "missing"
           : "active";
-  const statusModel = usingVision
-    ? activeStatus?.model || "qwen2.5vl"
-    : activeStatus?.model || "llama3.2";
+  const statusModel = activeStatus?.model ?? "";
+  const modes = status?.modes ?? [];
+  const changeMode = (next: AiMode) => {
+    modeRef.current = next;
+    setMode(next);
+    void refreshStatus();
+  };
   const canRetry =
     generationFailed &&
     Boolean(activeId) &&
@@ -750,8 +754,9 @@ export function AssistantPage() {
           <AiStatusButton
             state={aiNavState}
             model={statusModel}
+            provider={activeStatus?.provider}
             detail={activeStatus?.message}
-            onRefresh={() => void refreshStatus()}
+            onRefresh={() => void refreshStatus(true)}
           />
           {!sidebarOpen && (
             <button
@@ -797,8 +802,12 @@ export function AssistantPage() {
           ) : showEmpty ? (
             <div className="flex h-full items-center justify-center">
               <EmptyState
-                title="Ask the local assistant"
-                description="Conversations are saved locally and survive restarts. Ollama runs llama3.2 on this computer."
+                title="Ask the assistant"
+                description={`${
+                  status?.persistConversations === false
+                    ? "New conversations are removed when TodoDesk closes."
+                    : "Conversations are saved locally and survive restarts."
+                }${status?.model ? ` Using ${status.model}${status.provider ? ` on ${status.provider}` : ""}.` : ""}`}
                 action={
                   <span className="inline-flex items-center gap-2 text-sm text-[rgb(var(--muted))]">
                     <Sparkles size={15} />
@@ -876,7 +885,7 @@ export function AssistantPage() {
                   {pendingImage.name}
                 </p>
                 <p className="mt-0.5 text-xs text-[rgb(var(--muted))]">
-                  Ready to analyze with qwen2.5vl
+                  Ready to analyze with {visionStatus?.model || "the image model"}
                 </p>
               </div>
               <button
@@ -917,8 +926,8 @@ export function AssistantPage() {
               disabled={sending}
               placeholder={
                 pendingImage
-                  ? "Add an instruction for qwen2.5vl, or send to extract all text…"
-                  : "Message llama3.2"
+                  ? `Add an instruction for ${visionStatus?.model || "the image model"}, or send to extract all text…`
+                  : `Message ${status?.model || "the assistant"}`
               }
               aria-label="Message"
               className="todo-scroll min-h-[28px] w-full resize-none overflow-hidden bg-transparent px-0.5 text-[15px] leading-6 text-[rgb(var(--text))] outline-none placeholder:text-[rgb(var(--muted))] disabled:opacity-60"
@@ -926,6 +935,21 @@ export function AssistantPage() {
 
             <div className="mt-3 flex items-center justify-between gap-3">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
+                {modes.length > 1 || mode !== "assistant" ? (
+                  <select
+                    aria-label="Assistant mode"
+                    value={mode}
+                    disabled={sending}
+                    onChange={(event) => changeMode(event.target.value as AiMode)}
+                    className="h-9 rounded-full border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 text-[13px] font-medium text-[rgb(var(--text))] outline-none focus:ring-2 focus:ring-[rgb(var(--accent))] disabled:opacity-50"
+                  >
+                    {(modes.length ? modes : [{ id: "assistant" as AiMode, label: "General Assistant" }]).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
                 <button
                   type="button"
                   disabled
@@ -987,15 +1011,17 @@ type AiNavState = "checking" | "active" | "offline" | "missing";
 function AiStatusButton({
   state,
   model,
+  provider,
   detail,
   onRefresh,
 }: {
   state: AiNavState;
   model: string;
+  provider?: string;
   detail?: string;
   onRefresh: () => void;
 }) {
-  const modelLabel = model.trim() || "llama3.2";
+  const modelLabel = model.trim() || "AI model";
   const label =
     state === "active"
       ? modelLabel
@@ -1008,12 +1034,12 @@ function AiStatusButton({
   const title =
     detail?.trim() ||
     (state === "active"
-      ? `Ollama is running with ${modelLabel}`
+      ? `${modelLabel} is ready${provider ? ` on ${provider}` : ""}`
       : state === "missing"
-        ? `Ollama is running, but ${modelLabel} is not installed`
+        ? `${modelLabel} is not available`
         : state === "checking"
-          ? "Checking Ollama…"
-          : "Ollama is not running");
+          ? "Checking the AI model…"
+          : "The AI model is unavailable");
 
   return (
     <button

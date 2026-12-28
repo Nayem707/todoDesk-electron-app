@@ -59,7 +59,7 @@ export function QuizDashboard({ onCreate, onStart, onResume, onOpenResult, onOpe
       {!hasResults && quizzes.length === 0 ? (
         <EmptyState
           title="Create your first quiz"
-          description="Pick a topic, difficulty and time limit. Your local AI model writes the questions; results stay on this computer."
+          description="Pick a topic, difficulty and time limit. Your assigned AI model writes the questions; results stay on this computer."
           action={
             <button type="button" className={PRIMARY_BUTTON} onClick={onCreate}>
               <PlusCircle size={15} /> Create Quiz

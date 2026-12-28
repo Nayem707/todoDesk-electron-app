@@ -19,11 +19,16 @@ export interface AiConversation {
   updatedAt: string;
 }
 
+export type AiMode = "assistant" | "coding" | "summarization" | "translation";
+
 export interface AiStatus {
   available: boolean;
   modelReady: boolean;
   model: string;
+  provider?: string;
   message: string;
+  modes?: { id: AiMode; label: string }[];
+  persistConversations?: boolean;
 }
 
 export interface AiImagePayload {

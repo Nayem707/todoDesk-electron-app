@@ -685,6 +685,141 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    version: 22,
+    name: "ai-provider-registry",
+    up(db) {
+      db.run(`
+        CREATE TABLE IF NOT EXISTS ai_providers (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          type TEXT NOT NULL CHECK (type IN
+            ('ollama', 'lmstudio', 'custom_local', 'openai', 'anthropic', 'gemini', 'openrouter', 'custom_cloud')),
+          base_url TEXT NOT NULL,
+          enabled INTEGER NOT NULL DEFAULT 1,
+          config TEXT NOT NULL DEFAULT '{}',
+          status TEXT NOT NULL DEFAULT 'unknown' CHECK (status IN ('unknown', 'connected', 'error')),
+          status_message TEXT NOT NULL DEFAULT '',
+          checked_at TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+      `);
+      db.run(`
+        CREATE TABLE IF NOT EXISTS ai_models (
+          id TEXT PRIMARY KEY,
+          provider_id TEXT NOT NULL,
+          model_id TEXT NOT NULL,
+          display_name TEXT NOT NULL,
+          capabilities TEXT NOT NULL DEFAULT '["text"]',
+          enabled INTEGER NOT NULL DEFAULT 1,
+          context_window INTEGER,
+          metadata TEXT NOT NULL DEFAULT '{}',
+          availability TEXT NOT NULL DEFAULT 'unknown' CHECK (availability IN ('unknown', 'available', 'unavailable')),
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          UNIQUE (provider_id, model_id),
+          FOREIGN KEY (provider_id) REFERENCES ai_providers(id) ON DELETE CASCADE
+        );
+      `);
+      db.run(`
+        CREATE TABLE IF NOT EXISTS ai_purpose_assignments (
+          purpose TEXT PRIMARY KEY,
+          primary_model_id TEXT,
+          fallback_model_id TEXT,
+          enabled INTEGER NOT NULL DEFAULT 1,
+          updated_at TEXT NOT NULL,
+          CHECK (fallback_model_id IS NULL OR fallback_model_id <> primary_model_id),
+          FOREIGN KEY (primary_model_id) REFERENCES ai_models(id) ON DELETE SET NULL,
+          FOREIGN KEY (fallback_model_id) REFERENCES ai_models(id) ON DELETE SET NULL
+        );
+      `);
+      db.run(`
+        CREATE TABLE IF NOT EXISTS ai_preferences (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          auto_fallback INTEGER NOT NULL DEFAULT 1,
+          timeout_seconds INTEGER NOT NULL DEFAULT 240,
+          retry_attempts INTEGER NOT NULL DEFAULT 1,
+          streaming INTEGER NOT NULL DEFAULT 1,
+          persist_conversations INTEGER NOT NULL DEFAULT 1,
+          error_handling TEXT NOT NULL DEFAULT 'detailed' CHECK (error_handling IN ('detailed', 'concise')),
+          updated_at TEXT NOT NULL
+        );
+      `);
+      // Labels are copied so usage history survives deleting a model.
+      db.run(`
+        CREATE TABLE IF NOT EXISTS ai_usage (
+          id TEXT PRIMARY KEY,
+          purpose TEXT NOT NULL,
+          provider_name TEXT NOT NULL,
+          model_name TEXT NOT NULL,
+          success INTEGER NOT NULL,
+          error_code TEXT,
+          duration_ms INTEGER NOT NULL,
+          input_tokens INTEGER,
+          output_tokens INTEGER,
+          cost_usd REAL,
+          fallback_from TEXT,
+          fallback_reason TEXT,
+          created_at TEXT NOT NULL
+        );
+      `);
+      db.run(`CREATE INDEX IF NOT EXISTS idx_ai_usage_created ON ai_usage(created_at);`);
+      db.run(`ALTER TABLE ai_conversations ADD COLUMN temporary INTEGER NOT NULL DEFAULT 0;`);
+
+      const now = new Date().toISOString();
+      const addProvider = (name, url) => {
+        const id = crypto.randomUUID();
+        db.run(
+          `INSERT INTO ai_providers (id, name, type, base_url, created_at, updated_at) VALUES (?, ?, 'ollama', ?, ?, ?)`,
+          [id, name, url, now, now]
+        );
+        return id;
+      };
+      const addModel = (providerId, modelId, displayName, capabilities) => {
+        const id = crypto.randomUUID();
+        db.run(
+          `INSERT INTO ai_models (id, provider_id, model_id, display_name, capabilities, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [id, providerId, modelId, displayName, JSON.stringify(capabilities), now, now]
+        );
+        return id;
+      };
+
+      const ollama = addProvider("Ollama", "http://localhost:11434");
+      const seeded = new Map([
+        ["llama3.2", addModel(ollama, "llama3.2", "Llama 3.2", ["text"])],
+        ["qwen2.5vl", addModel(ollama, "qwen2.5vl", "Qwen 2.5 VL", ["text", "vision"])],
+      ]);
+
+      let quizModel = null;
+      const legacy = db.exec("SELECT base_url, model FROM ai_configuration WHERE id = 'quiz'")[0]?.values?.[0];
+      if (legacy) {
+        const [url, model] = legacy.map((value) => String(value ?? "").trim());
+        const sameServer = !url || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]):11434\/?$/.test(url);
+        const providerId = sameServer ? ollama : addProvider("Ollama (Quiz)", url);
+        if (model) {
+          quizModel = (sameServer && seeded.get(model.replace(/:latest$/, ""))) || addModel(providerId, model, model, ["text"]);
+        }
+      }
+
+      const purposes = [
+        ["assistant", seeded.get("llama3.2"), 1],
+        ["quiz", quizModel, 1],
+        ["vision", seeded.get("qwen2.5vl"), 1],
+        ["coding", null, 0],
+        ["summarization", null, 0],
+        ["translation", null, 0],
+      ];
+      for (const [purpose, modelId, enabled] of purposes) {
+        db.run(
+          `INSERT INTO ai_purpose_assignments (purpose, primary_model_id, enabled, updated_at) VALUES (?, ?, ?, ?)`,
+          [purpose, modelId, enabled, now]
+        );
+      }
+      db.run(`INSERT INTO ai_preferences (id, updated_at) VALUES (1, ?)`, [now]);
+    },
+  },
 ];
 
 /**

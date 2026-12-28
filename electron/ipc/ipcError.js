@@ -24,6 +24,7 @@ const DEFAULT_MESSAGES = {
 const TRUSTED_ERROR_NAMES = new Set([
   "QuizError",
   "OllamaError",
+  "AiError",
   "BgRemoveError",
   "ScannerError",
   "WebAnalyzeError",
@@ -104,7 +105,7 @@ export function categorizeIpcCode(code, message = "") {
     return "database";
   }
   if (
-    /^(OLLAMA_|MODEL_|NO_MODELS|NETWORK|TIMEOUT|UNREACHABLE|SSL_ERROR|FETCH)/.test(code) ||
+    /^(OLLAMA_|MODEL_|NO_MODELS|NETWORK|TIMEOUT|UNREACHABLE|SSL_ERROR|FETCH|PROVIDER_|RATE_LIMITED|FALLBACK_)/.test(code) ||
     /ollama|network|timed out|unreachable|econnrefused|fetch failed/.test(value)
   ) {
     return "network";

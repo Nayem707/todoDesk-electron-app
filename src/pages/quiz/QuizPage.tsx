@@ -106,7 +106,7 @@ export function QuizPage() {
       <div>
         <h1 className="text-2xl font-semibold">Quiz</h1>
         <p className="mt-1 text-sm text-[rgb(var(--muted))]">
-          Generate quizzes with a local AI model, take them with a timer, and track your progress. Works offline.
+          Generate quizzes with your AI model, take them with a timer, and track your progress.
         </p>
       </div>
 

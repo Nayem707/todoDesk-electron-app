@@ -98,7 +98,7 @@ Leave the terminal open while you work. If you change React files, the window up
 | `npm run dist:mac`   | Package a macOS `.dmg`                                    |
 | `npm run dist:linux` | Package a Linux AppImage                                  |
 
-Other test scripts: `test:p1`, `test:p2`, `test:web-scanner`, `test:audit`, `test:traceroute`, `test:seo`, `test:scanner`, `test:bg-remove`, and `test:quiz`. Run any of them with `npm run <name>`.
+Other test scripts: `test:p1`, `test:p2`, `test:web-scanner`, `test:audit`, `test:traceroute`, `test:seo`, `test:scanner`, `test:bg-remove`, `test:quiz`, and `test:ai`. Run any of them with `npm run <name>`.
 
 Stop the app with `Ctrl+C` in the terminal, or close the TodoDesk window.
 
@@ -242,23 +242,23 @@ Click **Markdown** in the sidebar for a live Markdown editor.
 
 ### Assistant
 
-Click **Assistant** in the sidebar to chat with a local model through [Ollama](https://ollama.com/).
+Click **Assistant** in the sidebar to chat with your configured AI model. By default this is a local [Ollama](https://ollama.com/) model.
 
 Conversations and messages are stored in the local sql.js database (`ai_conversations`, `ai_messages`). They survive page changes, reloads, and app restarts.
 
-The renderer never calls Ollama or the database directly. The flow is:
+The renderer never calls an AI provider or the database directly. The flow is:
 
 ```text
-Assistant page → preload aiAPI → IPC → AI service → repository + Ollama
+Assistant page → preload aiAPI → IPC → AI service → AI Task Router → provider adapter
 ```
 
 ```text
-User message → save → load history → Ollama (/api/chat) → save assistant reply
+User message → save → load history → assigned model → save assistant reply
 ```
 
-Chat model: `llama3.2`. Image model: `qwen2.5vl`.
+Default chat model: `llama3.2`. Default image model: `qwen2.5vl`. Change them in **Settings → Purposes**.
 
-Before chatting:
+To use the defaults:
 
 ```bash
 ollama serve
@@ -272,9 +272,10 @@ Then open Assistant:
 - Selecting a conversation loads its messages from the database
 - Attach a PNG, JPG, WEBP, or GIF image to ask about it
 - Delete removes the conversation and its messages
-- If Ollama fails after the user message is saved, the message stays and **Retry** regenerates the reply
+- If the model fails after the user message is saved, the message stays and **Retry** regenerates the reply
+- A mode selector appears once Coding & Reasoning, Summarization, or Translation is assigned a model
 
-If Ollama is stopped, or the model is missing, the page shows a short error instead of a stack trace.
+If the provider is stopped, or the model is missing, the page shows a short error instead of a stack trace.
 
 ### Web Analyze
 
@@ -295,7 +296,7 @@ Click **BG Remover** in the sidebar to remove image backgrounds on your computer
 
 ### Quiz
 
-Click **Quiz** in the sidebar to generate quizzes with a local Ollama model, take them with an optional timer, and track your progress. The **History** tab can be filtered by topic, difficulty, date, and score. Choose the model in **AI Settings**.
+Click **Quiz** in the sidebar to generate quizzes with the Quiz Generation model, take them with an optional timer, and track your progress. The **History** tab can be filtered by topic, difficulty, date, and score. Choose the model in **AI Settings**.
 
 ### Keyboard shortcuts
 
@@ -313,6 +314,10 @@ Click **Quiz** in the sidebar to generate quizzes with a local Ollama model, tak
 - **Confirm before deleting tasks** (applies to projects, task lists, and tasks; clipboard and Markdown delete are instant)
 - **Clear completed** or **Clear all tasks** (both ask for confirmation)
 - App name, version, and storage location
+- **AI Models:** Ollama, LM Studio, OpenAI, Anthropic, Gemini, OpenRouter, and OpenAI-compatible providers. API keys are encrypted with the OS keychain.
+- **Purposes:** a primary and optional fallback model for each AI feature
+- **AI Preferences:** fallback, timeout, retries, streaming, conversation persistence, and error detail
+- **Usage & Status:** request counts, response times, tokens, cost when pricing is known, and fallback history
 
 ---
 
@@ -372,7 +377,7 @@ app/
 │   │   ├── todoRepository.js
 │   │   ├── todoValidation.js
 │   │   └── *Repository.js    # One repository per feature
-│   ├── ai/                   # Ollama clients and the Assistant service
+│   ├── ai/                   # AI registry, task router, provider adapters, Assistant service
 │   ├── bgRemove/
 │   ├── quiz/
 │   ├── scanner/
@@ -562,6 +567,7 @@ Current migrations:
 19. Project activities
 20. Project resource links
 21. Additional tasks
+22. AI provider registry
 
 ### Inspect or test the database
 

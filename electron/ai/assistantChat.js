@@ -1,0 +1,84 @@
+import * as repo from "../database/aiRegistryRepository.js";
+import { purposeById } from "./aiCatalog.js";
+import { purposeStatus, runTask } from "./aiRouter.js";
+
+const MAX_MESSAGES = 40;
+const MAX_CONTENT_LENGTH = 12_000;
+
+const BASE_PROMPT =
+  "You are TodoDesk's assistant. Help with planning, writing, summarizing, and explaining text. Keep answers concise. Do not claim you created, edited, or deleted tasks or clipboard items.";
+
+const MODE_PROMPTS = {
+  assistant: BASE_PROMPT,
+  coding: `${BASE_PROMPT} Focus on accurate code and careful step-by-step reasoning.`,
+  summarization: `${BASE_PROMPT} Summarize the user's text clearly and briefly.`,
+  translation: `${BASE_PROMPT} Translate the user's text into the language they ask for, or into English if none is given.`,
+};
+
+export const chatPurpose = (purpose) => (Object.hasOwn(MODE_PROMPTS, purpose) ? purpose : "assistant");
+
+async function status(purpose, fresh) {
+  const result = await purposeStatus(purpose, { fresh });
+  return {
+    available: result.connected,
+    modelReady: result.ready,
+    model: result.model?.displayName ?? "",
+    provider: result.provider?.name ?? "",
+    message: result.message,
+  };
+}
+
+export async function getAiStatus(purpose, fresh) {
+  const modes = Object.keys(MODE_PROMPTS)
+    .filter((id) => {
+      const assignment = repo.getAssignment(id);
+      return id === "assistant" || (assignment?.enabled && assignment.primaryModelId);
+    })
+    .map((id) => ({ id, label: purposeById(id).label }));
+  return {
+    ...(await status(chatPurpose(purpose), fresh === true)),
+    modes,
+    persistConversations: repo.getPreferences().persistConversations,
+  };
+}
+
+export const getVisionStatus = (fresh) => status("vision", fresh === true);
+
+function normalizeMessages(messages, purpose) {
+  if (!Array.isArray(messages) || messages.length === 0) {
+    throw new Error("Enter a message before sending.");
+  }
+  const normalized = [];
+  for (const message of messages.slice(-MAX_MESSAGES)) {
+    const role = message?.role;
+    const content = typeof message?.content === "string" ? message.content.trim() : "";
+    if (role !== "user" && role !== "assistant") {
+      throw new Error("The conversation contains an unsupported message.");
+    }
+    if (content) {
+      normalized.push({ role, content: content.slice(0, MAX_CONTENT_LENGTH) });
+    }
+  }
+  if (normalized.at(-1)?.role !== "user") {
+    throw new Error("Enter a message before sending.");
+  }
+  return [{ role: "system", content: MODE_PROMPTS[purpose] }, ...normalized];
+}
+
+export async function streamChatWithAi(messages, { onChunk, purpose } = {}) {
+  const mode = chatPurpose(purpose);
+  return runTask(mode, { messages: normalizeMessages(messages, mode), onChunk });
+}
+
+export async function analyzeImageWithVision({ prompt, base64Image, mimeType }) {
+  const text = typeof prompt === "string" ? prompt.trim() : "";
+  if (!text) {
+    throw new Error("Enter a prompt for the image analysis.");
+  }
+  if (typeof base64Image !== "string" || !base64Image.trim()) {
+    throw new Error("Invalid image.");
+  }
+  return runTask("vision", {
+    messages: [{ role: "user", content: text, images: [{ mimeType, data: base64Image }] }],
+  });
+}

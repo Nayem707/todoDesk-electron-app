@@ -13,6 +13,7 @@ import { shutdown as shutdownScanner } from "./scanner/scannerService.js";
 import { shutdown as shutdownWebScanner } from "./webScanner/webScannerService.js";
 import { shutdown as shutdownBgRemove } from "./bgRemove/bgRemoveService.js";
 import { shutdown as shutdownSeoToolkit } from "./seoToolkit/seoToolkitService.js";
+import { purgeTemporaryConversations } from "./ai/aiService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -111,6 +112,7 @@ if (!gotLock) {
   app.whenReady().then(async () => {
     try {
       await initDatabase();
+      purgeTemporaryConversations();
       loadSession();
       registerIpcHandlers(getMainWindow);
       startClipboardWatcher((change) => {
@@ -145,6 +147,7 @@ app.on("before-quit", () => {
   shutdownWebScanner();
   shutdownBgRemove();
   shutdownSeoToolkit();
+  purgeTemporaryConversations();
   flushSession();
   if (mainWindow) {
     saveWindowState(mainWindow);

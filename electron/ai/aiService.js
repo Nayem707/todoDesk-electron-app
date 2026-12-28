@@ -1,6 +1,7 @@
 import crypto from "crypto";
-import { streamChatWithAi, getAiStatus, analyzeImageWithVision, getVisionStatus } from "./ollamaClient.js";
+import { streamChatWithAi, getAiStatus, analyzeImageWithVision, getVisionStatus } from "./assistantChat.js";
 import * as aiRepository from "../database/aiRepository.js";
+import { getPreferences } from "../database/aiRegistryRepository.js";
 import {
   deleteAiImage,
   readAiImageBase64,
@@ -39,7 +40,18 @@ export function listConversations() {
 }
 
 export function createConversation() {
-  return aiRepository.createConversation("New chat");
+  return aiRepository.createConversation("New chat", { temporary: !getPreferences().persistConversations });
+}
+
+/** Removes conversations started while conversation persistence was off. */
+export function purgeTemporaryConversations() {
+  try {
+    for (const id of aiRepository.getTemporaryConversationIds()) {
+      deleteConversation(id);
+    }
+  } catch (error) {
+    console.error("[ai] could not remove temporary conversations", error);
+  }
 }
 
 function attachImageData(message) {
@@ -83,7 +95,7 @@ export function getChatDraft() {
 }
 
 export function saveChatDraft(content) {
-  return aiRepository.saveChatDraft(content);
+  return aiRepository.saveChatDraft(getPreferences().persistConversations ? content : "");
 }
 
 function emitSafe(emit, payload) {
@@ -130,16 +142,16 @@ function ensureConversation(conversationId) {
   }
 
   if (!conversation) {
-    conversation = aiRepository.createConversation("New chat");
+    conversation = createConversation();
   }
   return conversation;
 }
 
 /**
- * Persist the user message, stream Ollama tokens to the renderer, then persist the reply.
- * If Ollama fails, the user message remains in the database.
+ * Persist the user message, stream tokens to the renderer, then persist the reply.
+ * If generation fails, the user message remains in the database.
  */
-export async function sendMessage(conversationId, content, { emit } = {}) {
+export async function sendMessage(conversationId, content, { emit, purpose } = {}) {
   const text = typeof content === "string" ? content.trim() : "";
   if (!text) {
     throw new Error("Enter a message before sending.");
@@ -171,6 +183,7 @@ export async function sendMessage(conversationId, content, { emit } = {}) {
 
   try {
     const reply = await streamChatWithAi(history, {
+      purpose,
       onChunk: (delta, fullText) => {
         ipcEmits += 1;
         if (firstIpcEmitAt === null) {
@@ -238,7 +251,7 @@ export async function sendMessage(conversationId, content, { emit } = {}) {
 }
 
 /**
- * Save an image locally, persist the user message, analyze with Qwen2.5-VL, persist the reply.
+ * Save an image locally, persist the user message, analyze with the vision model, persist the reply.
  * image: { mimeType: string, data: string } where data is raw base64 (no data: prefix)
  */
 export async function sendImageMessage(
@@ -303,6 +316,7 @@ export async function sendImageMessage(
     const reply = await analyzeImageWithVision({
       prompt: promptText,
       base64Image: imagePayload.base64,
+      mimeType: imagePayload.mimeType,
     });
 
     const assistantMessage = aiRepository.createMessage(
@@ -336,7 +350,7 @@ export async function sendImageMessage(
     const friendly =
       error instanceof Error
         ? error.message
-        : "Unable to analyze the image.\nMake sure Ollama is running and qwen2.5vl is installed.";
+        : "Unable to analyze the image. Check the Image Understanding model in AI Settings.";
     emitSafe(emit, {
       requestId,
       phase: "error",
@@ -357,7 +371,7 @@ export async function sendImageMessage(
  * Retry assistant generation when the last stored message is from the user.
  * Image messages retry via vision; text messages retry via chat stream.
  */
-export async function retryAssistant(conversationId, { emit } = {}) {
+export async function retryAssistant(conversationId, { emit, purpose } = {}) {
   const conversation = aiRepository.getConversationById(conversationId);
   if (!conversation) {
     throw new Error("Conversation not found.");
@@ -386,10 +400,12 @@ export async function retryAssistant(conversationId, { emit } = {}) {
       reply = await analyzeImageWithVision({
         prompt: last.content,
         base64Image: imagePayload.base64,
+        mimeType: imagePayload.mimeType,
       });
     } else {
       const history = buildHistory(conversationId);
       reply = await streamChatWithAi(history, {
+        purpose,
         onChunk: (delta, fullText) => {
           emitSafe(emit, {
             requestId,

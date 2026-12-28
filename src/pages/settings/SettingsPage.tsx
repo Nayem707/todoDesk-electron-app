@@ -1,22 +1,73 @@
 import { useState } from "react";
+import { Activity, Cpu, Settings2, SlidersHorizontal, Workflow } from "lucide-react";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import { Tabs } from "../../components/ui/Tabs";
+import { ModelRegistry } from "./ai/ModelRegistry";
+import { PreferencesPanel } from "./ai/PreferencesPanel";
+import { PurposeAssignments } from "./ai/PurposeAssignments";
+import { UsagePanel } from "./ai/UsagePanel";
+import { ConfigGate } from "./ai/ui";
+import { useAiConfig } from "./ai/useAiConfig";
 import { useSettings } from "./store/SettingsProvider";
 import { useTodos } from "../todo/store/TodoProvider";
 import type { ThemePreference } from "./types/settings";
 
+type SettingsTab = "general" | "models" | "purposes" | "preferences" | "usage";
+
 export function SettingsPage() {
+  const [tab, setTab] = useState<SettingsTab>("general");
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-5 p-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Settings</h1>
+        <p className="mt-1 text-sm text-[rgb(var(--muted))]">
+          Appearance, AI models, safety, and local data.
+        </p>
+      </div>
+      <Tabs<SettingsTab>
+        items={[
+          { id: "general", label: "General", icon: Settings2 },
+          { id: "models", label: "AI Models", icon: Cpu },
+          { id: "purposes", label: "Purposes", icon: Workflow },
+          { id: "preferences", label: "AI Preferences", icon: SlidersHorizontal },
+          { id: "usage", label: "Usage & Status", icon: Activity },
+        ]}
+        value={tab}
+        onChange={setTab}
+        ariaLabel="Settings sections"
+      />
+      {tab === "general" ? <GeneralSettings /> : <AiSettings tab={tab} />}
+    </div>
+  );
+}
+
+function AiSettings({ tab }: { tab: Exclude<SettingsTab, "general"> }) {
+  const state = useAiConfig();
+  return (
+    <ConfigGate state={state}>
+      {(config) =>
+        tab === "models" ? (
+          <ModelRegistry config={config} state={state} />
+        ) : tab === "purposes" ? (
+          <PurposeAssignments config={config} state={state} />
+        ) : tab === "preferences" ? (
+          <PreferencesPanel preferences={config.preferences} state={state} />
+        ) : (
+          <UsagePanel config={config} state={state} />
+        )
+      }
+    </ConfigGate>
+  );
+}
+
+function GeneralSettings() {
   const { settings, updateSettings } = useSettings();
   const { clearAll, clearCompleted, stats } = useTodos();
   const [confirm, setConfirm] = useState<"completed" | "all" | null>(null);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Settings</h1>
-        <p className="mt-1 text-sm text-[rgb(var(--muted))]">
-          Appearance, safety, and local data.
-        </p>
-      </div>
+    <div className="space-y-6">
 
       <section className="rounded-2xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-5">
         <h2 className="text-sm font-semibold">Theme</h2>

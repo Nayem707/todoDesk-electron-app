@@ -6,6 +6,8 @@ import * as settingsRepository from "../database/settingsRepository.js";
 import * as clipboardRepository from "../database/clipboardRepository.js";
 import * as markdownRepository from "../database/markdownRepository.js";
 import * as aiService from "../ai/aiService.js";
+import * as aiConfig from "../ai/aiConfigService.js";
+import { testModel } from "../ai/aiRouter.js";
 import * as webAuditService from "../webAudit/webAuditService.js";
 import * as tracerouteService from "../traceroute/tracerouteService.js";
 import * as quizService from "../quiz/quizService.js";
@@ -154,18 +156,19 @@ export function registerIpcHandlers(getMainWindow) {
   handle("markdown:save", (input) => markdownRepository.saveMarkdownDocument(input));
   handle("markdown:delete", (id) => markdownRepository.deleteMarkdownDocument(id));
 
-  handle("ai:status", () => aiService.getAiStatus());
+  handle("ai:status", (purpose, fresh) => aiService.getAiStatus(purpose, fresh));
   handle("ai:getConversations", () => aiService.listConversations());
   handle("ai:createConversation", () => aiService.createConversation());
   handle("ai:getConversation", (id) => aiService.getConversation(id));
   handle("ai:deleteConversation", (id) => aiService.deleteConversation(id));
   handle("ai:getDraft", () => aiService.getChatDraft());
   handle("ai:saveDraft", (content) => aiService.saveChatDraft(content));
-  handle("ai:visionStatus", () => aiService.getVisionStatus());
+  handle("ai:visionStatus", (fresh) => aiService.getVisionStatus(fresh));
 
-  ipcMain.handle("ai:sendMessage", async (event, conversationId, content) => {
+  ipcMain.handle("ai:sendMessage", async (event, conversationId, content, purpose) => {
     try {
       const data = await aiService.sendMessage(conversationId, content, {
+        purpose,
         emit: (payload) => {
           if (!event.sender.isDestroyed()) {
             event.sender.send("ai:stream", payload);
@@ -201,9 +204,10 @@ export function registerIpcHandlers(getMainWindow) {
     }
   });
 
-  ipcMain.handle("ai:retry", async (event, conversationId) => {
+  ipcMain.handle("ai:retry", async (event, conversationId, purpose) => {
     try {
       const data = await aiService.retryAssistant(conversationId, {
+        purpose,
         emit: (payload) => {
           if (!event.sender.isDestroyed()) {
             event.sender.send("ai:stream", payload);
@@ -221,6 +225,7 @@ export function registerIpcHandlers(getMainWindow) {
   });
 
   const handleTrusted = createTrustedHandler(getMainWindow);
+  registerAiConfigHandlers(handleTrusted);
   registerWebScannerHandlers(handleTrusted);
   registerWebAuditHandlers(handleTrusted);
   registerTracerouteHandlers(handleTrusted);
@@ -247,6 +252,22 @@ function createTrustedHandler(getMainWindow) {
       }
     });
   };
+}
+
+function registerAiConfigHandlers(handleTrusted) {
+  handleTrusted("aiConfig:get", () => aiConfig.getSnapshot());
+  handleTrusted("aiConfig:saveProvider", (_event, input) => aiConfig.saveProvider(input));
+  handleTrusted("aiConfig:deleteProvider", (_event, id) => aiConfig.deleteProvider(id));
+  handleTrusted("aiConfig:testProvider", (_event, id) => aiConfig.testProvider(id));
+  handleTrusted("aiConfig:discoverModels", (_event, id) => aiConfig.discoverModels(id));
+  handleTrusted("aiConfig:addDiscovered", (_event, id, modelIds) => aiConfig.addDiscoveredModels(id, modelIds));
+  handleTrusted("aiConfig:saveModel", (_event, input) => aiConfig.saveModel(input));
+  handleTrusted("aiConfig:deleteModel", (_event, id) => aiConfig.deleteModel(id));
+  handleTrusted("aiConfig:testModel", (_event, id) => testModel(id));
+  handleTrusted("aiConfig:saveAssignment", (_event, purpose, input) => aiConfig.saveAssignment(purpose, input));
+  handleTrusted("aiConfig:savePreferences", (_event, input) => aiConfig.savePreferences(input));
+  handleTrusted("aiConfig:getUsage", () => aiConfig.getUsage());
+  handleTrusted("aiConfig:clearUsage", () => aiConfig.clearUsage());
 }
 
 function isValidRequestId(requestId) {

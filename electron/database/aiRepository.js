@@ -103,7 +103,7 @@ export function getConversationById(id) {
   return row ? mapConversation(row) : null;
 }
 
-export function createConversation(title = "New chat") {
+export function createConversation(title = "New chat", { temporary = false } = {}) {
   const timestamp = nowIso();
   const id = crypto.randomUUID();
   const nextTitle =
@@ -113,9 +113,9 @@ export function createConversation(title = "New chat") {
 
   withTransaction((db) => {
     db.run(
-      `INSERT INTO ai_conversations (id, title, created_at, updated_at)
-       VALUES (?, ?, ?, ?)`,
-      [id, nextTitle, timestamp, timestamp]
+      `INSERT INTO ai_conversations (id, title, created_at, updated_at, temporary)
+       VALUES (?, ?, ?, ?, ?)`,
+      [id, nextTitle, timestamp, timestamp, temporary ? 1 : 0]
     );
   });
 
@@ -248,6 +248,10 @@ export function deleteConversation(id) {
       .map((row) => row.image_path)
       .filter((value) => typeof value === "string" && value),
   };
+}
+
+export function getTemporaryConversationIds() {
+  return queryAll("SELECT id FROM ai_conversations WHERE temporary = 1").map((row) => row.id);
 }
 
 export function getConversationBundle(conversationId) {

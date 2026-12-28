@@ -3,6 +3,7 @@ import type {
   AiConversationBundle,
   AiImagePayload,
   AiMessage,
+  AiMode,
   AiSendResult,
   AiStatus,
   AiStreamEvent,
@@ -18,6 +19,7 @@ import type {
 } from "../pages/markdown/types/markdown";
 import type { IpcResult } from "./app";
 import type { AppSettings } from "../pages/settings/types/settings";
+import type { AiConfigAPI } from "../pages/settings/ai/types";
 import type {
   DashboardStats,
   Project,
@@ -130,8 +132,8 @@ export interface MarkdownAPI {
 }
 
 export interface AiAPI {
-  getStatus: () => Promise<IpcResult<AiStatus>>;
-  getVisionStatus: () => Promise<IpcResult<AiStatus>>;
+  getStatus: (purpose?: AiMode, fresh?: boolean) => Promise<IpcResult<AiStatus>>;
+  getVisionStatus: (fresh?: boolean) => Promise<IpcResult<AiStatus>>;
   getConversations: () => Promise<IpcResult<AiConversation[]>>;
   createConversation: () => Promise<IpcResult<AiConversation>>;
   getConversation: (id: string) => Promise<IpcResult<AiConversationBundle>>;
@@ -140,14 +142,15 @@ export interface AiAPI {
   saveDraft: (content: string) => Promise<IpcResult<string>>;
   sendMessage: (
     conversationId: string | null,
-    content: string
+    content: string,
+    purpose?: AiMode
   ) => Promise<IpcResult<AiSendResult>>;
   sendImageMessage: (
     conversationId: string | null,
     content: string,
     image: AiImagePayload
   ) => Promise<IpcResult<AiSendResult>>;
-  retry: (conversationId: string) => Promise<IpcResult<AiSendResult>>;
+  retry: (conversationId: string, purpose?: AiMode) => Promise<IpcResult<AiSendResult>>;
   onStream: (callback: (event: AiStreamEvent) => void) => () => void;
 }
 
@@ -255,6 +258,7 @@ declare global {
     clipboardAPI: ClipboardAPI;
     markdownAPI: MarkdownAPI;
     aiAPI: AiAPI;
+    aiConfigAPI: AiConfigAPI;
     webScannerAPI: WebScannerAPI;
     webAuditAPI: WebAuditAPI;
     seoToolkitAPI: SeoToolkitAPI;
