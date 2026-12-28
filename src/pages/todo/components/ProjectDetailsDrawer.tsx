@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Transition } from "motion/react";
 import { ArrowRight, ArrowRightLeft, Pencil, Plus, Trash2, X } from "lucide-react";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { formatDateTime } from "../../../utils/dates";
@@ -76,44 +77,142 @@ function ActivityItem({ activity, deleted }: { activity: ProjectActivity; delete
   );
 }
 
-export function ProjectDetailsModal({ project, onClose }: { project: Project; onClose: () => void }) {
+const SPRING: Transition = { type: "spring", visualDuration: 0.32, bounce: 0 };
+const FADE: Transition = { duration: 0.2, ease: "easeOut" };
+const INSTANT: Transition = { duration: 0 };
+const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+export interface ProjectDetailsDrawerHandle {
+  open: (projectId: string) => void;
+}
+
+export function ProjectDetailsDrawer({
+  projects,
+  ref,
+}: {
+  projects: Project[];
+  ref: Ref<ProjectDetailsDrawerHandle>;
+}) {
+  const [selection, setSelection] = useState<{ id: string; session: number } | null>(null);
+  const sessionRef = useRef(0);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const project = selection ? projects.find((item) => item.id === selection.id) : undefined;
+  const isOpen = Boolean(project);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      open: (id) => {
+        triggerRef.current = document.activeElement as HTMLElement | null;
+        sessionRef.current += 1;
+        setSelection({ id, session: sessionRef.current });
+      },
+    }),
+    []
+  );
+  const close = useCallback(() => setSelection(null), []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const root = document.getElementById("root");
+    root?.setAttribute("inert", "");
+    return () => {
+      root?.removeAttribute("inert");
+      triggerRef.current?.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
+
+  return createPortal(
+    <AnimatePresence>
+      {project && selection ? (
+        <DrawerPanel key={selection.session} project={project} onClose={close} />
+      ) : null}
+    </AnimatePresence>,
+    document.body
+  );
+}
+
+function DrawerPanel({ project, onClose }: { project: Project; onClose: () => void }) {
   const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const isPresent = useIsPresent();
+  const reduceMotion = useReducedMotion();
   const { lists, activities, loading, error } = useProjectDetails(project.id);
   const status = PROJECT_STATUS[deriveProjectStatus(project.lists)];
   const progress = percent(project.completedCount, project.taskCount);
   const liveListIds = new Set(lists.map((list) => list.id));
+  const hidden = reduceMotion ? { opacity: 0 } : { x: "100%" };
+  const shown = reduceMotion ? { opacity: 1 } : { x: 0 };
 
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    return () => previous?.focus();
+    closeRef.current?.focus({ preventScroll: true });
   }, []);
 
   useEffect(() => {
+    if (!isPresent) {
+      return;
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.stopPropagation();
         onClose();
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && ["n", "f"].includes(event.key.toLowerCase())) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (event.key !== "Tab" || !panelRef.current) {
+        return;
+      }
+      const items = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (!panelRef.current.contains(active)) {
+        event.preventDefault();
+        first?.focus();
+      } else if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first?.focus();
       }
     };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [isPresent, onClose]);
 
-  return createPortal(
+  return (
     <div
-      className="fixed inset-x-0 bottom-0 top-10 z-50 flex justify-end overflow-hidden bg-black/80 text-[rgb(var(--text))]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
+      className={`titlebar-no-drag fixed inset-0 z-50 overflow-hidden text-[rgb(var(--text))] ${
+        isPresent ? "" : "pointer-events-none"
+      }`}
     >
-      <div
+      <motion.div
+        aria-hidden="true"
+        className="absolute inset-0 bg-black/40"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={reduceMotion ? INSTANT : FADE}
+        onClick={onClose}
+      />
+      <motion.div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex h-full w-full max-w-lg flex-col overflow-hidden border-l border-[rgb(var(--border))] bg-[rgb(var(--surface))] shadow-xl motion-safe:animate-slide-in-right"
+        initial={hidden}
+        animate={shown}
+        exit={hidden}
+        transition={reduceMotion ? INSTANT : SPRING}
+        className="absolute inset-y-0 right-0 flex h-full w-full flex-col overflow-hidden border-l border-[rgb(var(--border))] bg-[rgb(var(--surface))] shadow-2xl md:max-w-[600px]"
       >
         <header className="flex items-start gap-3 border-b border-[rgb(var(--border))] p-5">
           <div className="min-w-0 flex-1">
@@ -138,8 +237,14 @@ export function ProjectDetailsModal({ project, onClose }: { project: Project; on
           </button>
         </header>
 
-        <div className="todo-scroll min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Project details content"
+          className="todo-scroll min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--accent))]"
+        >
           <section aria-label="Project overview" className="grid gap-4">
+            <h3 className="-mb-1 text-sm font-semibold">Overview</h3>
             <div className="flex flex-wrap items-start gap-3">
               <div>
                 <p className="mb-1.5 text-xs font-medium text-[rgb(var(--muted))]">Start date</p>
@@ -217,8 +322,7 @@ export function ProjectDetailsModal({ project, onClose }: { project: Project; on
             </div>
           )}
         </div>
-      </div>
-    </div>,
-    document.body
+      </motion.div>
+    </div>
   );
 }

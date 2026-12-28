@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useRef } from "react";
 import { Plus } from "lucide-react";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ProjectCard } from "./components/ProjectCard";
-import { ProjectDetailsModal } from "./components/ProjectDetailsModal";
+import {
+  ProjectDetailsDrawer,
+  type ProjectDetailsDrawerHandle,
+} from "./components/ProjectDetailsDrawer";
 import type { Project } from "./types/todo";
 
 interface ProjectListPageProps {
@@ -22,8 +25,7 @@ export function ProjectListPage({
   onEdit,
   onDelete,
 }: ProjectListPageProps) {
-  const [viewingId, setViewingId] = useState<string | null>(null);
-  const viewing = projects.find((project) => project.id === viewingId);
+  const drawerRef = useRef<ProjectDetailsDrawerHandle>(null);
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-6">
@@ -75,7 +77,7 @@ export function ProjectListPage({
                 <ProjectCard
                   project={project}
                   onOpen={onOpen}
-                  onView={(selected) => setViewingId(selected.id)}
+                  onView={(selected) => drawerRef.current?.open(selected.id)}
                   onEdit={onEdit}
                   onDelete={onDelete}
                 />
@@ -85,13 +87,7 @@ export function ProjectListPage({
         </ul>
       )}
 
-      {viewing ? (
-        <ProjectDetailsModal
-          key={viewing.id}
-          project={viewing}
-          onClose={() => setViewingId(null)}
-        />
-      ) : null}
+      <ProjectDetailsDrawer ref={drawerRef} projects={projects} />
     </div>
   );
 }
