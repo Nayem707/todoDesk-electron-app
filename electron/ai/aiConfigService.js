@@ -344,6 +344,41 @@ export async function discoverModels(id) {
   return fresh.filter((item) => item.capabilities.length).sort((a, b) => a.modelId.localeCompare(b.modelId));
 }
 
+/** Lists models for unsaved provider settings without storing anything. */
+export async function previewModels(input) {
+  const data = object(input);
+  const existing = data.id ? requireProvider(data.id) : null;
+  const spec = providerType(data.type ?? existing?.type);
+  if (!spec) {
+    throw invalid("Choose a provider type.");
+  }
+  const baseUrl = normalizeUrl(data.baseUrl ?? existing?.baseUrl, spec);
+  const provider = {
+    id: existing?.id ?? "",
+    name: typeof data.name === "string" && data.name.trim() ? data.name.trim().slice(0, 60) : spec.label,
+    type: spec.type,
+    baseUrl,
+    config: normalizeOptions(data.config ?? existing?.config, spec),
+  };
+  const sameHost = existing && existing.type === spec.type && new URL(existing.baseUrl).origin === new URL(baseUrl).origin;
+  const apiKey = normalizeKey(data.apiKey) || (sameHost && !data.clearApiKey ? keys.readKey(existing.id) : "");
+  if (!apiKey && spec.key === "required") {
+    throw new AiError("AUTH_FAILED", "Enter a key to load models.");
+  }
+  const adapter = adapterFor(provider);
+  let listed;
+  try {
+    listed = await adapter.listModels({ provider, apiKey });
+  } catch (error) {
+    const failure = toAiError(error);
+    throw new AiError(failure.code, failure.code === "AUTH_FAILED" ? `${provider.name} rejected this key.` : failure.message);
+  }
+  const registered = existing ? repo.listModels().filter((m) => m.providerId === existing.id) : [];
+  return listed
+    .filter((item) => item.modelId && item.capabilities.length && !registered.some((m) => adapter.matches(item.modelId, m.modelId)))
+    .sort((a, b) => a.modelId.localeCompare(b.modelId));
+}
+
 export async function addDiscoveredModels(providerId, modelIds) {
   const provider = requireProvider(providerId);
   if (!Array.isArray(modelIds) || modelIds.length > 100) {

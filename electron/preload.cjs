@@ -86,6 +86,7 @@ contextBridge.exposeInMainWorld("aiConfigAPI", {
   saveProvider: (input) => invoke("aiConfig:saveProvider", input),
   deleteProvider: (id) => invoke("aiConfig:deleteProvider", id),
   testProvider: (id) => invoke("aiConfig:testProvider", id),
+  previewModels: (input) => invoke("aiConfig:previewModels", input),
   discoverModels: (id) => invoke("aiConfig:discoverModels", id),
   addDiscovered: (id, modelIds) => invoke("aiConfig:addDiscovered", id, modelIds),
   saveModel: (input) => invoke("aiConfig:saveModel", input),

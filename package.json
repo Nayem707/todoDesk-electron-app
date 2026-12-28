@@ -19,7 +19,7 @@
     "test:audit": "node scripts/test-web-audit.mjs",
     "test:traceroute": "node scripts/test-traceroute.mjs",
     "test:quiz": "node scripts/test-quiz.mjs",
-    "test:ai": "node scripts/test-ai-config.mjs",
+    "test:ai": "node --experimental-strip-types scripts/test-ai-config.mjs",
     "test:scanner": "node scripts/test-scanner.mjs",
     "test:bg-remove": "node scripts/test-bg-remove.mjs",
     "test:seo": "node scripts/test-seo-toolkit.mjs",

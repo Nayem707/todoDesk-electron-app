@@ -259,6 +259,7 @@ function registerAiConfigHandlers(handleTrusted) {
   handleTrusted("aiConfig:saveProvider", (_event, input) => aiConfig.saveProvider(input));
   handleTrusted("aiConfig:deleteProvider", (_event, id) => aiConfig.deleteProvider(id));
   handleTrusted("aiConfig:testProvider", (_event, id) => aiConfig.testProvider(id));
+  handleTrusted("aiConfig:previewModels", (_event, input) => aiConfig.previewModels(input));
   handleTrusted("aiConfig:discoverModels", (_event, id) => aiConfig.discoverModels(id));
   handleTrusted("aiConfig:addDiscovered", (_event, id, modelIds) => aiConfig.addDiscoveredModels(id, modelIds));
   handleTrusted("aiConfig:saveModel", (_event, input) => aiConfig.saveModel(input));

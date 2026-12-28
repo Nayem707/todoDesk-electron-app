@@ -177,6 +177,7 @@ export interface AiConfigAPI {
   saveProvider: (input: ProviderInput) => Promise<IpcResult<AiProvider>>;
   deleteProvider: (id: string) => Promise<IpcResult<{ id: string }>>;
   testProvider: (id: string) => Promise<IpcResult<ProviderTestResult>>;
+  previewModels: (input: ProviderInput) => Promise<IpcResult<DiscoveredModel[]>>;
   discoverModels: (id: string) => Promise<IpcResult<DiscoveredModel[]>>;
   addDiscovered: (id: string, modelIds: string[]) => Promise<IpcResult<AiModel[]>>;
   saveModel: (input: ModelInput) => Promise<IpcResult<AiModel>>;

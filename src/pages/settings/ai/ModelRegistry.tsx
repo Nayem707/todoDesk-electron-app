@@ -210,9 +210,12 @@ export function ModelRegistry({ config, state }: { config: AiConfigSnapshot; sta
           types={config.providerTypes}
           provider={dialog.provider}
           onClose={close}
-          onSaved={(saved) => {
+          onSaved={(saved, modelsError) => {
             close();
             toast.success("Provider saved");
+            if (modelsError) {
+              toast.error(modelsError);
+            }
             void reload().then(() => testProvider(saved));
           }}
         />

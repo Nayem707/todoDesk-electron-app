@@ -9,6 +9,7 @@ import path from "node:path";
 import { createRequire, registerHooks } from "node:module";
 import { runMigrations } from "../electron/database/migrations.js";
 import { ipcFailure } from "../electron/ipc/ipcError.js";
+import { detectProvider } from "../src/pages/settings/ai/detectProvider.ts";
 
 const require = createRequire(import.meta.url);
 const SQL = await require("sql.js/dist/sql-asm.js")();
@@ -163,6 +164,19 @@ try {
   assert.equal(repo.getAssignment("vision").primaryModelId, qwen.id);
   ok("defaults migrate the existing Ollama setup");
 
+  assert.equal(detectProvider("", "sk-ant-abc"), "anthropic");
+  assert.equal(detectProvider("", "sk-or-v1-abc"), "openrouter");
+  assert.equal(detectProvider("", "AIzaSyabc"), "gemini");
+  assert.equal(detectProvider("", "sk-proj-abc"), "openai");
+  assert.equal(detectProvider("", "unknown"), null);
+  assert.equal(detectProvider("", "sk-generic"), null);
+  assert.equal(detectProvider("https://api.groq.com/openai/v1", "gsk_x"), "custom_cloud");
+  assert.equal(detectProvider("https://proxy.example.com/v1", "sk-ant-abc"), "anthropic");
+  assert.equal(detectProvider("http://localhost:11434", ""), "ollama");
+  assert.equal(detectProvider("http://127.0.0.1:1234/v1", ""), "lmstudio");
+  assert.equal(detectProvider("http://192.168.1.5:8080/v1", "sk-x"), "custom_local");
+  ok("provider type is detected from key or URL");
+
   // 1. Local Ollama provider. Ollama uses the origin only, so serve it on its own port.
   const ollamaServer = http.createServer((req, res) => {
     req.url = `/ollama${req.url}`;
@@ -197,6 +211,13 @@ try {
   assert.equal(gpt.metadata.inputPrice, 1);
   assert.equal(repo.listModels().filter((m) => m.providerId === cloud.id).length, 2);
   assert.equal(await code(() => config.saveModel({ providerId: ollama.id, modelId: "llama3.2:latest" })), "INVALID_CONFIG");
+  const before = repo.listProviders().length;
+  const preview = await config.previewModels({ type: "openai", baseUrl: `${base}/openai`, apiKey: KEY });
+  assert.equal(preview.length, 2);
+  assert.equal(repo.listProviders().length, before);
+  assert.deepEqual(await config.previewModels({ id: cloud.id }), []);
+  assert.equal(await code(() => config.previewModels({ id: cloud.id, baseUrl: "http://127.0.0.1:2/v1" })), "AUTH_FAILED");
+  assert.equal(await code(() => config.previewModels({ type: "openai", baseUrl: `${base}/openai`, apiKey: "bad" })), "AUTH_FAILED");
   const ollamaFound = await config.discoverModels(ollama.id);
   assert.ok(!ollamaFound.some((m) => m.modelId.startsWith("llama3.2")));
   assert.equal(ollamaFound.find((m) => m.modelId === "mistral:7b").contextWindow, 4096);
@@ -350,11 +371,11 @@ try {
   ok("15. credentials stay out of IPC results and SQLite");
 
   // 16. Persistence
-  const before = JSON.stringify(config.getSnapshot());
+  const snapshot = JSON.stringify(config.getSnapshot());
   globalThis.__db = new SQL.Database(globalThis.__db.export());
   globalThis.__db.run("PRAGMA foreign_keys = ON;");
   runMigrations(globalThis.__db);
-  assert.equal(JSON.stringify(config.getSnapshot()), before);
+  assert.equal(JSON.stringify(config.getSnapshot()), snapshot);
   assert.equal((await config.testProvider(cloud.id)).connected, true);
   ok("16. configuration persists across a database reload");
 
