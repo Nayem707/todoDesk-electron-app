@@ -1,14 +1,30 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Transition } from "motion/react";
-import { ArrowRight, ArrowRightLeft, Pencil, Plus, Trash2, X } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowRightLeft,
+  CalendarClock,
+  CalendarDays,
+  CheckCircle2,
+  CircleDashed,
+  ExternalLink,
+  Link2,
+  ListChecks,
+  ListTodo,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { EmptyState } from "../../../components/ui/EmptyState";
-import { formatDateTime } from "../../../utils/dates";
+import { cn } from "../../../utils/cn";
+import { formatDateTime, getProjectDeadlineInfo, type DeadlineTone } from "../../../utils/dates";
 import { useProjectDetails } from "../hooks/useProjectDetails";
 import type { Project, ProjectActivity, ProjectActivityType, TaskListStatus } from "../types/todo";
 import { deriveProjectStatus } from "../utils/projectStatus";
-import { ProjectDeadlineBadge } from "./ProjectDeadlineBadge";
-import { ProjectStartDateBadge } from "./ProjectStartDateBadge";
+import { resourceHost, resourceLabel } from "../utils/resourceLinks";
+import { ExpandableText } from "./ExpandableText";
 import { PROJECT_STATUS, StatusBadge, TASK_LIST_STATUS } from "./StatusBadge";
 
 const ACTIVITY: Record<ProjectActivityType, { label: string; icon: typeof Plus; tone: string }> = {
@@ -214,17 +230,12 @@ function DrawerPanel({ project, onClose }: { project: Project; onClose: () => vo
         transition={reduceMotion ? INSTANT : SPRING}
         className="absolute inset-y-0 right-0 flex h-full w-full flex-col overflow-hidden border-l border-[rgb(var(--border))] bg-[rgb(var(--surface))] shadow-2xl md:max-w-[600px]"
       >
-        <header className="flex items-start gap-3 border-b border-[rgb(var(--border))] p-5">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id={titleId} className="break-words text-lg font-semibold">
-                {project.name}
-              </h2>
-              <StatusBadge status={status} />
-            </div>
-            <p className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap break-words text-sm text-[rgb(var(--muted))]">
-              {project.description || "No description"}
-            </p>
+        <header className="flex items-center gap-3 border-b border-[rgb(var(--border))] p-5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <h2 id={titleId} className="break-words text-lg font-semibold">
+              {project.name}
+            </h2>
+            <StatusBadge status={status} />
           </div>
           <button
             ref={closeRef}
@@ -265,6 +276,51 @@ function DrawerPanel({ project, onClose }: { project: Project; onClose: () => vo
               </div>
               <ProgressBar value={progress} />
             </div>
+          </section>
+
+          <section aria-label="Project description">
+            <h3 className="mb-2 text-sm font-semibold">Description</h3>
+            {project.description ? (
+              <ExpandableText text={project.description} lines={3} className="mt-0" />
+            ) : (
+              <p className="text-sm text-[rgb(var(--muted))]">No description</p>
+            )}
+          </section>
+
+          <section aria-label="Resource links">
+            <h3 className="mb-3 text-sm font-semibold">
+              Resource links ({project.resourceLinks.length})
+            </h3>
+            {project.resourceLinks.length === 0 ? (
+              <p className="text-xs text-[rgb(var(--muted))]">
+                No resource links. Edit the project to add Google Docs, Figma, or other links.
+              </p>
+            ) : (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {project.resourceLinks.map((link, index) => (
+                  <li key={`${index}-${link.url}`} className="min-w-0">
+                    <a
+                      href={link.url}
+                      title={link.url}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        window.open(link.url, "_blank", "noopener,noreferrer");
+                      }}
+                      className="flex items-center gap-2.5 rounded-xl border border-[rgb(var(--border))] px-3 py-2.5 transition hover:border-[rgb(var(--accent))]/50 hover:bg-black/[0.02] dark:hover:bg-white/[0.04]"
+                    >
+                      <Link2 size={16} className="shrink-0 text-[rgb(var(--accent))]" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">{resourceLabel(link)}</span>
+                        <span className="block truncate text-[11px] text-[rgb(var(--muted))]">
+                          {resourceHost(link.url)}
+                        </span>
+                      </span>
+                      <ExternalLink size={14} className="shrink-0 text-[rgb(var(--muted))]" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           {loading ? (

@@ -88,7 +88,7 @@ export function ScheduledCard({
   status,
   onStatusChange,
   editActionLabel,
-  deleteActionLabel = `Delete ${entityLabel.toLowerCase()}`,
+  deleteActionLabel = `Delete`,
   deleteDisabled = false,
   deleteDisabledTitle,
   onOpen,

@@ -661,6 +661,18 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 20,
+    name: "project-resource-links",
+    up(db) {
+      const columns = db.exec("PRAGMA table_info(projects)")[0]?.values?.map(
+        (row) => row[1]
+      ) ?? [];
+      if (!columns.includes("resourceLinks")) {
+        db.run(`ALTER TABLE projects ADD COLUMN resourceLinks TEXT NOT NULL DEFAULT '[]';`);
+      }
+    },
+  },
 ];
 
 /**

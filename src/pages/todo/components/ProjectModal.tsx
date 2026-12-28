@@ -1,7 +1,14 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Plus, X } from "lucide-react";
 import { Modal } from "../../../components/ui/Modal";
-import type { Project, ProjectInput } from "../types/todo";
+import type { Project, ProjectInput, ResourceLink } from "../types/todo";
+import { normalizeResourceUrl, RESOURCE_LINKS_MAX } from "../utils/resourceLinks";
 import { DatePicker } from "./DatePicker";
+
+const inputClass =
+  "w-full rounded-lg border border-[rgb(var(--border))] bg-transparent px-3 py-2 text-sm outline-none focus:border-[rgb(var(--accent))]";
+
+type LinkRow = ResourceLink & { key: number };
 
 interface ProjectModalProps {
   open: boolean;
@@ -25,12 +32,20 @@ export function ProjectModal({ open, project, onClose, onSubmit }: ProjectModalP
   const [form, setForm] = useState<ProjectInput>(emptyForm);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [links, setLinks] = useState<LinkRow[]>([]);
+  const linkKey = useRef(0);
+  const linkRow = (link: ResourceLink = { label: "", url: "" }): LinkRow => ({
+    ...link,
+    key: linkKey.current++,
+  });
 
   useEffect(() => {
     if (!open) {
       return;
     }
     setError(null);
+    const saved = project?.resourceLinks ?? [];
+    setLinks(saved.length > 0 ? saved.map((link) => linkRow(link)) : [linkRow()]);
     if (project) {
       setForm({
         name: project.name,
@@ -49,6 +64,20 @@ export function ProjectModal({ open, project, onClose, onSubmit }: ProjectModalP
       setError("Project name is required.");
       return;
     }
+    const resourceLinks: ResourceLink[] = [];
+    for (const row of links) {
+      const label = row.label.trim();
+      if (!label && !row.url.trim()) {
+        continue;
+      }
+      const url = normalizeResourceUrl(row.url);
+      if (!url) {
+        setError(`Enter a valid link for ${label || `"${row.url.trim()}"`}.`);
+        return;
+      }
+      resourceLinks.push({ label, url });
+    }
+    setError(null);
     setSubmitting(true);
     try {
       await onSubmit({
@@ -56,14 +85,20 @@ export function ProjectModal({ open, project, onClose, onSubmit }: ProjectModalP
         description: (form.description ?? "").trim(),
         startDate: form.startDate ?? null,
         deadline: form.deadline ?? null,
+        resourceLinks,
       });
     } finally {
       setSubmitting(false);
     }
   };
 
+  const updateLink = (key: number, patch: Partial<ResourceLink>) => {
+    setError(null);
+    setLinks((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  };
+
   return (
-    <Modal open={open} labelledBy={nameId}>
+    <Modal open={open} labelledBy={nameId} className="todo-scroll max-h-[90vh] max-w-lg">
       <h2 id={nameId} className="text-lg font-semibold">
         {project ? "Edit project" : "Create project"}
       </h2>
@@ -137,24 +172,73 @@ export function ProjectModal({ open, project, onClose, onSubmit }: ProjectModalP
             Optional. Shown as a live countdown on the project list.
           </p>
         </div>
-        {error && <p className="text-sm text-[rgb(var(--danger))]">{error}</p>}
+        <fieldset>
+          <legend className="text-sm font-medium">Resource links</legend>
+          <div className="mt-1 space-y-2">
+            {links.map((row, index) => (
+              <div key={row.key} className="flex items-center gap-2">
+                <input
+                  aria-label={`Resource ${index + 1} name`}
+                  value={row.label}
+                  onChange={(event) => updateLink(row.key, { label: event.target.value })}
+                  className={`${inputClass} !w-32 shrink-0`}
+                  placeholder="Name"
+                  maxLength={120}
+                />
+                <input
+                  aria-label={`Resource ${index + 1} link`}
+                  value={row.url}
+                  onChange={(event) => updateLink(row.key, { url: event.target.value })}
+                  className={`${inputClass} min-w-0`}
+                  placeholder="Google Docs, Figma, or other link"
+                  inputMode="url"
+                  maxLength={2000}
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove resource ${index + 1}`}
+                  onClick={() => setLinks((current) => current.filter((item) => item.key !== row.key))}
+                  className="shrink-0 rounded-lg p-1.5 text-[rgb(var(--muted))] hover:bg-black/5 hover:text-[rgb(var(--text))] dark:hover:bg-white/10"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            ))}
+            {links.length < RESOURCE_LINKS_MAX ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const row = linkRow();
+                  setLinks((current) => [...current, row]);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-[rgb(var(--border))] px-3 py-1.5 text-xs font-medium text-[rgb(var(--muted))] hover:border-[rgb(var(--accent))] hover:text-[rgb(var(--text))]"
+              >
+                <Plus size={14} />
+                {links.length === 0 ? "Add link" : "Add more"}
+              </button>
+            ) : null}
+          </div>
+        </fieldset>
       </div>
-      <div className="mt-5 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-lg px-3 py-2 text-sm text-[rgb(var(--muted))] hover:bg-black/5 dark:hover:bg-white/10"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={() => void submit()}
-          className="rounded-lg bg-[rgb(var(--accent))] px-3 py-2 text-sm font-medium text-[rgb(var(--accent-foreground))] disabled:opacity-60"
-        >
-          {project ? "Save" : "Create"}
-        </button>
+      <div className="sticky -bottom-5 -mx-5 -mb-5 mt-4 bg-[rgb(var(--surface))] px-5 pb-5 pt-3">
+        {error && <p role="alert" className="mb-3 text-sm text-[rgb(var(--danger))]">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg px-3 py-2 text-sm text-[rgb(var(--muted))] hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => void submit()}
+            className="rounded-lg bg-[rgb(var(--accent))] px-3 py-2 text-sm font-medium text-[rgb(var(--accent-foreground))] disabled:opacity-60"
+          >
+            {project ? "Save" : "Create"}
+          </button>
+        </div>
       </div>
     </Modal>
   );

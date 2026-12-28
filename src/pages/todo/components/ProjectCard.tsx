@@ -40,7 +40,7 @@ export function ProjectCard({
       progressSummary={progressSummary}
       startDate={project.startDate}
       deadline={project.deadline}
-      editActionLabel="Edit project"
+      editActionLabel="Edit"
       onOpen={() => onOpen(project)}
       onEdit={() => onEdit(project)}
       onDelete={() => onDelete(project)}

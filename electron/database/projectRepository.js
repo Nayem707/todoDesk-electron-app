@@ -9,6 +9,8 @@ import {
 
 const NAME_MAX = 120;
 const DESCRIPTION_MAX = 1000;
+const RESOURCE_LINKS_MAX = 20;
+const RESOURCE_URL_MAX = 2000;
 const TASK_LIST_STATUSES = new Set([
   "not_started",
   "running",
@@ -101,6 +103,48 @@ function normalizeProjectDate(value, label) {
   return date.toISOString();
 }
 
+function validateResourceLinks(links) {
+  if (links === undefined || links === null) {
+    return [];
+  }
+  const invalid = (message) => new IpcError("VALIDATION_ERROR", message, "validation");
+  if (!Array.isArray(links)) {
+    throw invalid("Resource links are invalid.");
+  }
+  if (links.length > RESOURCE_LINKS_MAX) {
+    throw invalid(`A project can have at most ${RESOURCE_LINKS_MAX} resource links.`);
+  }
+  return links.map((link) => {
+    const label = asString(link?.label).trim();
+    const raw = asString(link?.url).trim();
+    if (label.length > NAME_MAX) {
+      throw invalid(`Resource name must be ${NAME_MAX} characters or fewer.`);
+    }
+    if (!raw || raw.length > RESOURCE_URL_MAX) {
+      throw invalid("Resource link is invalid.");
+    }
+    let url;
+    try {
+      url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`);
+    } catch {
+      throw invalid(`Resource link "${raw}" is invalid.`);
+    }
+    if (!["http:", "https:"].includes(url.protocol) || !url.hostname.includes(".")) {
+      throw invalid(`Resource link "${raw}" must be a web address.`);
+    }
+    return { label, url: url.href };
+  });
+}
+
+function parseResourceLinks(raw) {
+  try {
+    const parsed = JSON.parse(raw || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 function listSummariesByProject(projectId) {
   const rows = queryAll(
     `SELECT id, projectId, name, status FROM task_lists
@@ -124,6 +168,7 @@ function mapProject(row, lists = []) {
     description: row.description ?? "",
     startDate: row.startDate ?? null,
     deadline: row.deadline ?? null,
+    resourceLinks: parseResourceLinks(row.resourceLinks),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     lists,
@@ -157,6 +202,7 @@ const PROJECT_SELECT = `
     p.description,
     p.startDate,
     p.deadline,
+    p.resourceLinks,
     p.createdAt,
     p.updatedAt,
     (SELECT COUNT(*) FROM task_lists tl WHERE tl.projectId = p.id) AS listCount,
@@ -185,6 +231,7 @@ export function createProject(input = {}) {
   const description = validateDescription(input.description);
   const startDate = normalizeProjectDate(input.startDate, "Start date");
   const deadline = normalizeProjectDate(input.deadline, "Project deadline");
+  const resourceLinks = validateResourceLinks(input.resourceLinks);
   const timestamp = nowIso();
   const projectId = crypto.randomUUID();
   const listId = crypto.randomUUID();
@@ -193,9 +240,9 @@ export function createProject(input = {}) {
   db.run("BEGIN");
   try {
     db.run(
-      `INSERT INTO projects (id, name, description, startDate, deadline, createdAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [projectId, name, description, startDate, deadline, timestamp, timestamp]
+      `INSERT INTO projects (id, name, description, startDate, deadline, resourceLinks, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [projectId, name, description, startDate, deadline, JSON.stringify(resourceLinks), timestamp, timestamp]
     );
     db.run(
       `INSERT INTO task_lists (id, projectId, name, position, createdAt, updatedAt)
@@ -236,11 +283,15 @@ export function updateProject(id, input = {}) {
     input.deadline === undefined
       ? existing.deadline
       : normalizeProjectDate(input.deadline, "Project deadline");
+  const resourceLinks =
+    input.resourceLinks === undefined
+      ? existing.resourceLinks
+      : validateResourceLinks(input.resourceLinks);
   const updatedAt = nowIso();
 
   run(
-    `UPDATE projects SET name = ?, description = ?, startDate = ?, deadline = ?, updatedAt = ? WHERE id = ?`,
-    [name, description, startDate, deadline, updatedAt, id]
+    `UPDATE projects SET name = ?, description = ?, startDate = ?, deadline = ?, resourceLinks = ?, updatedAt = ? WHERE id = ?`,
+    [name, description, startDate, deadline, JSON.stringify(resourceLinks), updatedAt, id]
   );
   return getProjectById(id);
 }

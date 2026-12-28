@@ -24,12 +24,18 @@ export type FilterOption =
 
 export type SortOption = "newest" | "oldest" | "dueDate" | "priority" | "alphabetical";
 
+export interface ResourceLink {
+  label: string;
+  url: string;
+}
+
 export interface Project {
   id: string;
   name: string;
   description: string;
   startDate: string | null;
   deadline: string | null;
+  resourceLinks: ResourceLink[];
   createdAt: string;
   updatedAt: string;
   lists: { id: string; name: string; status: TaskListStatus }[];
@@ -43,6 +49,7 @@ export interface ProjectInput {
   description?: string;
   startDate?: string | null;
   deadline?: string | null;
+  resourceLinks?: ResourceLink[];
 }
 
 export type TaskListStatus = "not_started" | "running" | "on_hold" | "completed";

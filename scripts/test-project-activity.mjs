@@ -109,6 +109,23 @@ check("deletion recorded", history[0].activityType === "list_deleted" && history
 check("deleted list history kept", history.some((a) => a.id === change.id && a.taskListName === "Development"));
 check("history is newest first", history.every((a, i) => i === 0 || history[i - 1].createdAt >= a.createdAt));
 
+console.log("\nResource links");
+check("existing projects have no links", inbox.resourceLinks.length === 0);
+const linked = projects.createProject({
+  name: "Linked",
+  resourceLinks: [{ label: " Spec ", url: "docs.google.com/document/d/1" }],
+});
+check(
+  "links saved and normalized",
+  linked.resourceLinks[0].label === "Spec" && linked.resourceLinks[0].url === "https://docs.google.com/document/d/1"
+);
+check("links kept on partial update", projects.updateProject(linked.id, { name: "Renamed" }).resourceLinks.length === 1);
+check("links cleared", projects.updateProject(linked.id, { resourceLinks: [] }).resourceLinks.length === 0);
+for (const url of ["javascript:alert(1)", "file:///C:/x", "not a link", ""]) {
+  check(`rejects link "${url}"`, failure(() => projects.updateProject(linked.id, { resourceLinks: [{ url }] }))?.category === "validation");
+}
+projects.deleteProject(linked.id);
+
 console.log("\nFailures and persistence");
 check("invalid project id", failure(() => getProjectActivities({}))?.category === "validation");
 check("unknown project", failure(() => getProjectActivities("missing"))?.category === "not_found");
