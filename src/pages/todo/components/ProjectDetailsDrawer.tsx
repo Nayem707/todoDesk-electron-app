@@ -196,7 +196,7 @@ function DrawerPanel({ project, onClose }: { project: Project; onClose: () => vo
     >
       <motion.div
         aria-hidden="true"
-        className="absolute inset-0 bg-black/40"
+        className="absolute inset-0 bg-black/80"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}

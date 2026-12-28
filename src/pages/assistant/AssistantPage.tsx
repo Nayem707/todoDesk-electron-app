@@ -13,6 +13,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ChatMarkdown } from "./components/ChatMarkdown";
 import { aiService } from "./services/aiService";
@@ -71,6 +72,10 @@ export function AssistantPage() {
   const [error, setError] = useState("");
   const [generationFailed, setGenerationFailed] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const reduceMotion = useReducedMotion();
+  const sidebarTransition = reduceMotion
+    ? { duration: 0 }
+    : { type: "spring" as const, visualDuration: 0.25, bounce: 0 };
   const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
   const [analyzingImage, setAnalyzingImage] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -640,80 +645,86 @@ export function AssistantPage() {
 
   return (
     <div className="flex h-[calc(100vh-40px)] min-h-0 overflow-hidden bg-[rgb(var(--bg))]">
-      <aside
-        className={cn(
-          "flex shrink-0 flex-col border-r border-[rgb(var(--border))] bg-[rgb(var(--surface))] transition-[width,opacity] duration-200",
-          sidebarOpen
-            ? "w-64 opacity-100"
-            : "w-0 overflow-hidden border-r-0 opacity-0",
-        )}
+      <motion.aside
+        className="shrink-0 overflow-hidden bg-[rgb(var(--surface))]"
+        initial={false}
+        animate={{ width: sidebarOpen ? 256 : 0 }}
+        transition={sidebarTransition}
         aria-hidden={!sidebarOpen}
+        inert={!sidebarOpen}
       >
-        <div className="shrink-0 border-b border-[rgb(var(--border))] p-3">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[rgb(var(--muted))]">
-            Conversations
-          </p>
-          <button
-            type="button"
-            onClick={() => void startNewChat()}
-            disabled={sending}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[rgb(var(--accent))] px-3 py-2 text-sm font-medium text-[rgb(var(--accent-foreground))] disabled:opacity-40"
-          >
-            <MessageSquarePlus size={15} />
-            New Chat
-          </button>
-        </div>
-        <div className="todo-scroll min-h-0 flex-1 space-y-0.5 p-2">
-          {loadingList ? (
-            <p className="px-2 py-3 text-sm text-[rgb(var(--muted))]">
-              Loading…
+        <motion.div
+          className="flex h-full w-64 flex-col border-r border-[rgb(var(--border))]"
+          initial={false}
+          animate={{ x: sidebarOpen ? 0 : -256, opacity: sidebarOpen ? 1 : 0 }}
+          transition={sidebarTransition}
+        >
+          <div className="shrink-0 border-b border-[rgb(var(--border))] p-3">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[rgb(var(--muted))]">
+              Conversations
             </p>
-          ) : conversations.length === 0 ? (
-            <p className="px-2 py-3 text-sm text-[rgb(var(--muted))]">
-              No conversations yet.
-            </p>
-          ) : (
-            conversations.map((conversation) => (
-              <div
-                key={conversation.id}
-                className={cn(
-                  "group flex items-start gap-1 rounded-xl px-2 py-2",
-                  activeId === conversation.id
-                    ? "bg-[rgb(var(--accent))]/15"
-                    : "hover:bg-black/5 dark:hover:bg-white/10",
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => void openConversation(conversation.id)}
-                  disabled={sending}
-                  className="min-w-0 flex-1 text-left disabled:opacity-60"
+            <button
+              type="button"
+              onClick={() => void startNewChat()}
+              disabled={sending}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[rgb(var(--accent))] px-3 py-2 text-sm font-medium text-[rgb(var(--accent-foreground))] disabled:opacity-40"
+            >
+              <MessageSquarePlus size={15} />
+              New Chat
+            </button>
+          </div>
+          <div className="todo-scroll min-h-0 flex-1 space-y-0.5 p-2">
+            {loadingList ? (
+              <p className="px-2 py-3 text-sm text-[rgb(var(--muted))]">
+                Loading…
+              </p>
+            ) : conversations.length === 0 ? (
+              <p className="px-2 py-3 text-sm text-[rgb(var(--muted))]">
+                No conversations yet.
+              </p>
+            ) : (
+              conversations.map((conversation) => (
+                <div
+                  key={conversation.id}
+                  className={cn(
+                    "group flex items-start gap-1 rounded-xl px-2 py-2",
+                    activeId === conversation.id
+                      ? "bg-[rgb(var(--accent))]/15"
+                      : "hover:bg-black/5 dark:hover:bg-white/10",
+                  )}
                 >
-                  <p className="truncate text-sm font-medium">
-                    {conversation.title}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-[rgb(var(--muted))]">
-                    {formatDateTime(conversation.updatedAt)}
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  title="Delete conversation"
-                  aria-label={`Delete ${conversation.title}`}
-                  disabled={sending}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    void deleteActive(conversation.id);
-                  }}
-                  className="rounded-md p-1.5 text-[rgb(var(--muted))] opacity-0 hover:bg-black/5 hover:text-[rgb(var(--danger))] group-hover:opacity-100 focus:opacity-100 disabled:opacity-0 dark:hover:bg-white/10"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-      </aside>
+                  <button
+                    type="button"
+                    onClick={() => void openConversation(conversation.id)}
+                    disabled={sending}
+                    className="min-w-0 flex-1 text-left disabled:opacity-60"
+                  >
+                    <p className="truncate text-sm font-medium">
+                      {conversation.title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[rgb(var(--muted))]">
+                      {formatDateTime(conversation.updatedAt)}
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    title="Delete conversation"
+                    aria-label={`Delete ${conversation.title}`}
+                    disabled={sending}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void deleteActive(conversation.id);
+                    }}
+                    className="rounded-md p-1.5 text-[rgb(var(--muted))] opacity-0 hover:bg-black/5 hover:text-[rgb(var(--danger))] group-hover:opacity-100 focus:opacity-100 disabled:opacity-0 dark:hover:bg-white/10"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </motion.div>
+      </motion.aside>
 
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex shrink-0 items-center gap-3 border-b border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-4 py-3">

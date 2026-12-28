@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { Modal } from "../../../components/ui/Modal";
 import type { Priority, Todo, TodoInput } from "../types/todo";
 import { validateTodoForm } from "../utils/validation";
 import { DatePicker } from "./DatePicker";
@@ -43,10 +44,6 @@ export function TodoModal({ open, todo, onClose, onSubmit }: TodoModalProps) {
     }
   }, [open, todo]);
 
-  if (!open) {
-    return null;
-  }
-
   const submit = async () => {
     const nextErrors = validateTodoForm(form);
     setErrors(nextErrors);
@@ -66,117 +63,103 @@ export function TodoModal({ open, todo, onClose, onSubmit }: TodoModalProps) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="w-full max-w-lg rounded-2xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-5 shadow-xl"
-      >
-        <h2 id={titleId} className="text-lg font-semibold">
-          {todo ? "Edit task" : "New task"}
-        </h2>
-        <p className="mt-1 text-sm text-[rgb(var(--muted))]">
-          Title is required. Everything else is optional.
-        </p>
+    <Modal open={open} labelledBy={titleId} className="max-w-lg" onBackdropClick={onClose}>
+      <h2 id={titleId} className="text-lg font-semibold">
+        {todo ? "Edit task" : "New task"}
+      </h2>
+      <p className="mt-1 text-sm text-[rgb(var(--muted))]">
+        Title is required. Everything else is optional.
+      </p>
 
-        <div className="mt-4 space-y-3">
-          <Field label="Title">
-            <input
-              autoFocus
-              value={form.title}
-              onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-                  void submit();
-                }
-              }}
-              className="w-full rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--bg))] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[rgb(var(--accent))]"
-              placeholder="What needs to be done?"
-            />
-            {errors.title && (
-              <p className="mt-1 text-xs text-[rgb(var(--danger))]">{errors.title}</p>
-            )}
-          </Field>
-
-          <Field label="Description">
-            <textarea
-              value={form.description}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, description: event.target.value }))
+      <div className="mt-4 space-y-3">
+        <Field label="Title">
+          <input
+            autoFocus
+            value={form.title}
+            onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                void submit();
               }
-              rows={4}
-              className="w-full resize-none rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--bg))] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[rgb(var(--accent))]"
-              placeholder="Notes, context, or a checklist"
-            />
-            {errors.description && (
-              <p className="mt-1 text-xs text-[rgb(var(--danger))]">{errors.description}</p>
-            )}
+            }}
+            className="w-full rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--bg))] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[rgb(var(--accent))]"
+            placeholder="What needs to be done?"
+          />
+          {errors.title && (
+            <p className="mt-1 text-xs text-[rgb(var(--danger))]">{errors.title}</p>
+          )}
+        </Field>
+
+        <Field label="Description">
+          <textarea
+            value={form.description}
+            onChange={(event) =>
+              setForm((prev) => ({ ...prev, description: event.target.value }))
+            }
+            rows={4}
+            className="w-full resize-none rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--bg))] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[rgb(var(--accent))]"
+            placeholder="Notes, context, or a checklist"
+          />
+          {errors.description && (
+            <p className="mt-1 text-xs text-[rgb(var(--danger))]">{errors.description}</p>
+          )}
+        </Field>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Priority">
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-[rgb(var(--border))] p-1">
+              {(["low", "medium", "high"] as Priority[]).map((priority) => (
+                <button
+                  key={priority}
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, priority }))}
+                  className={`rounded-md px-2 py-1.5 text-xs font-medium capitalize ${
+                    form.priority === priority
+                      ? "bg-[rgb(var(--accent))] text-[rgb(var(--accent-foreground))]"
+                      : "text-[rgb(var(--muted))] hover:bg-black/5 dark:hover:bg-white/10"
+                  }`}
+                >
+                  {priority}
+                </button>
+              ))}
+            </div>
           </Field>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Priority">
-              <div className="grid grid-cols-3 gap-1 rounded-lg border border-[rgb(var(--border))] p-1">
-                {(["low", "medium", "high"] as Priority[]).map((priority) => (
-                  <button
-                    key={priority}
-                    type="button"
-                    onClick={() => setForm((prev) => ({ ...prev, priority }))}
-                    className={`rounded-md px-2 py-1.5 text-xs font-medium capitalize ${
-                      form.priority === priority
-                        ? "bg-[rgb(var(--accent))] text-[rgb(var(--accent-foreground))]"
-                        : "text-[rgb(var(--muted))] hover:bg-black/5 dark:hover:bg-white/10"
-                    }`}
-                  >
-                    {priority}
-                  </button>
-                ))}
-              </div>
-            </Field>
-            <Field label="Due date">
-              <DatePicker
-                value={form.dueDate}
-                onChange={(dueDate) => setForm((prev) => ({ ...prev, dueDate }))}
-                placeholder="Pick a due date"
-              />
-            </Field>
-          </div>
-
-          <Field label="Tags">
-            <TagInput
-              value={form.tags}
-              onChange={(tags) => setForm((prev) => ({ ...prev, tags }))}
-              error={errors.tags}
+          <Field label="Due date">
+            <DatePicker
+              value={form.dueDate}
+              onChange={(dueDate) => setForm((prev) => ({ ...prev, dueDate }))}
+              placeholder="Pick a due date"
             />
           </Field>
         </div>
 
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg px-3 py-2 text-sm text-[rgb(var(--muted))] hover:bg-black/5 dark:hover:bg-white/10"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => void submit()}
-            disabled={submitting}
-            className="rounded-lg bg-[rgb(var(--accent))] px-4 py-2 text-sm font-medium text-[rgb(var(--accent-foreground))] disabled:opacity-60"
-          >
-            {submitting ? "Saving…" : todo ? "Save changes" : "Create task"}
-          </button>
-        </div>
+        <Field label="Tags">
+          <TagInput
+            value={form.tags}
+            onChange={(tags) => setForm((prev) => ({ ...prev, tags }))}
+            error={errors.tags}
+          />
+        </Field>
       </div>
-    </div>
+
+      <div className="mt-5 flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg px-3 py-2 text-sm text-[rgb(var(--muted))] hover:bg-black/5 dark:hover:bg-white/10"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={() => void submit()}
+          disabled={submitting}
+          className="rounded-lg bg-[rgb(var(--accent))] px-4 py-2 text-sm font-medium text-[rgb(var(--accent-foreground))] disabled:opacity-60"
+        >
+          {submitting ? "Saving…" : todo ? "Save changes" : "Create task"}
+        </button>
+      </div>
+    </Modal>
   );
 }
 
