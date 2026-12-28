@@ -1,4 +1,5 @@
 import type { TaskList, TaskListStatus } from "../types/todo";
+import { taskListProgress } from "../utils/projectStatus";
 import { ScheduledCard } from "./ScheduledCard";
 
 interface TaskListCardProps {
@@ -18,10 +19,7 @@ export function TaskListCard({
   onDelete,
   onChangeStatus,
 }: TaskListCardProps) {
-  const progress =
-    list.taskCount > 0
-      ? Math.round((list.completedCount / list.taskCount) * 100)
-      : 0;
+  const progress = taskListProgress(list);
   const progressSummary = `${list.completedCount}/${list.taskCount} ${
     list.taskCount === 1 ? "task" : "tasks"
   } done!`;
