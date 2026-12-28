@@ -1,8 +1,9 @@
-import { Code2, FileText, GraduationCap, Image, Languages, MessageSquare, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Code2, FileText, GraduationCap, Image, Languages, Loader2, MessageSquare, RefreshCw, type LucideIcon } from "lucide-react";
 import { cn } from "../../../utils/cn";
 import { aiConfigService } from "./aiConfigService";
 import type { AiConfigSnapshot, Assignment, Purpose, PurposeId } from "./types";
-import { CAPABILITY_LABELS, CARD, Field, INPUT, MUTED, Toggle, isUsable, modelLabel, supports } from "./ui";
+import { CAPABILITY_LABELS, CARD, Field, INPUT, MUTED, SECONDARY, Toggle, isUsable, modelLabel, supports } from "./ui";
 import type { AiConfigState } from "./useAiConfig";
 
 const ICONS: Record<PurposeId, LucideIcon> = {
@@ -98,10 +99,10 @@ export function PurposeCard({
         </Field>
       </div>
       {options.length === 0 ? (
-        <p className={cn("mt-2 text-xs", MUTED)}>No enabled model supports {needs}. Add or edit one under AI Models.</p>
+        <p className={cn("mt-2 text-xs", MUTED)}>No available model supports {needs}. Connect a provider or add a model under AI Models.</p>
       ) : null}
       {warning ? (
-        <p className="mt-2 text-xs text-[rgb(var(--danger))]">{warning.displayName} is disabled or unavailable.</p>
+        <p className="mt-2 text-xs text-[rgb(var(--danger))]">{warning.displayName} is currently unavailable.</p>
       ) : null}
       {enabled && !primaryModelId ? (
         <p className={cn("mt-2 text-xs", MUTED)}>
@@ -112,13 +113,44 @@ export function PurposeCard({
   );
 }
 
+/** Re-checks enabled providers so the dropdowns reflect what is available now. */
+export function useAvailabilityCheck({ reload }: AiConfigState) {
+  const [checking, setChecking] = useState(true);
+
+  const refresh = useCallback(async () => {
+    setChecking(true);
+    try {
+      const { providers } = await aiConfigService.get();
+      await Promise.allSettled(providers.filter((p) => p.enabled).map((p) => aiConfigService.testProvider(p.id)));
+      await reload();
+    } catch {
+      /* keep the last known status */
+    } finally {
+      setChecking(false);
+    }
+  }, [reload]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  return { checking, refresh };
+}
+
 export function PurposeAssignments({ config, state }: { config: AiConfigSnapshot; state: AiConfigState }) {
+  const { checking, refresh } = useAvailabilityCheck(state);
   return (
     <div className="space-y-4">
-      <p className={cn("text-sm", MUTED)}>
-        Choose which model handles each feature.
-        {config.preferences.autoFallback ? "" : " Automatic fallback is off in AI Preferences."}
-      </p>
+      <div className="flex items-center justify-between gap-3">
+        <p className={cn("text-sm", MUTED)}>
+          Choose which model handles each feature. Only available models are listed.
+          {config.preferences.autoFallback ? "" : " Automatic fallback is off in AI Preferences."}
+        </p>
+        <button type="button" className={cn(SECONDARY, "shrink-0")} disabled={checking} onClick={() => void refresh()}>
+          {checking ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+          {checking ? "Checking…" : "Refresh"}
+        </button>
+      </div>
       {config.purposes.map((purpose) => (
         <PurposeCard key={purpose.id} config={config} purpose={purpose} state={state} />
       ))}

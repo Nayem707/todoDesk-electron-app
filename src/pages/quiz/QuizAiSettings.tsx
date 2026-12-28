@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Loader2, PlugZap, Save, X } from "lucide-react";
 import { CopyButton } from "../../components/ui/CopyButton";
-import { PurposeCard } from "../settings/ai/PurposeAssignments";
+import { PurposeCard, useAvailabilityCheck } from "../settings/ai/PurposeAssignments";
 import { ConfigGate } from "../settings/ai/ui";
 import { useAiConfig } from "../settings/ai/useAiConfig";
 import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./constants/styles";
@@ -18,6 +18,7 @@ const HELP_COMMANDS = [
 export function QuizAiSettings() {
   const ai = useQuizAi();
   const registry = useAiConfig();
+  useAvailabilityCheck(registry);
   const [temperature, setTemperature] = useState(0.4);
   const [saving, setSaving] = useState(false);
   const [initialized, setInitialized] = useState(false);

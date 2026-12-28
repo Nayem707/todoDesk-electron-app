@@ -26,11 +26,8 @@ export function supports(purpose: Purpose, model: AiModel) {
 }
 
 export function isUsable(config: AiConfigSnapshot, model: AiModel) {
-  return (
-    model.enabled &&
-    model.availability !== "unavailable" &&
-    Boolean(config.providers.find((p) => p.id === model.providerId)?.enabled)
-  );
+  const provider = config.providers.find((p) => p.id === model.providerId);
+  return model.enabled && model.availability === "available" && Boolean(provider?.enabled) && provider?.status === "connected";
 }
 
 export function modelLabel(config: AiConfigSnapshot, model: AiModel) {
