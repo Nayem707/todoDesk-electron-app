@@ -2,7 +2,7 @@
 
 TodoDesk is a desktop todo application. It runs as a native window on Windows, macOS, and Linux. Tasks are stored on your computer, not in the cloud.
 
-You can create, edit, complete, search, filter, and sort tasks. Each task can have a priority, due date, description, and tags. The app also includes an overview, a clipboard history manager, a Markdown editor with live preview, a local AI assistant, web analyze tools (scanner, audit, traceroute, SEO Toolkit), malware scanner, quiz, a local background remover (U²-Net / ONNX), settings, light/dark theme, and a custom title bar (minimize, maximize, close).
+Tasks are organized into projects and task lists. You can create, edit, complete, search, filter, and sort tasks. Each task can have a priority, due date, description, tags, and an additional-task flag. Projects have deadlines, resource links, a derived status, and an activity history. The app also includes a clipboard history manager, a Markdown editor with live preview, a local AI assistant, web analyze tools (scanner, audit, traceroute, SEO Toolkit), malware scanner, quiz, a local background remover (U²-Net / ONNX), settings, light/dark theme, and a custom title bar (minimize, maximize, close).
 
 This README is written for beginners. You do not need prior Electron experience to follow the setup steps.
 
@@ -16,6 +16,7 @@ This README is written for beginners. You do not need prior Electron experience 
 | **React + TypeScript** | The user interface                                               |
 | **Vite**               | Fast development server and production bundler for the UI        |
 | **Tailwind CSS**       | Styling                                                          |
+| **Motion**             | Animations for modals, the project details drawer, and sidebars  |
 | **sql.js (SQLite)**    | Local database stored as a file on disk                          |
 | **react-markdown**     | Live Markdown preview (GFM + line breaks)                        |
 | **IPC + preload**      | Safe communication between the UI and the desktop/main process   |
@@ -28,7 +29,7 @@ Important security rule: the React UI **cannot** talk to the file system or data
 
 Install these before you start:
 
-1. **[Node.js](https://nodejs.org/)** 20 or newer (includes `npm`)
+1. **[Node.js](https://nodejs.org/)** 22.15 or newer (includes `npm`; some test scripts need this version)
 2. **npm** (comes with Node.js)
 3. Git (optional, only if you clone the repository)
 
@@ -82,7 +83,7 @@ What this does:
 2. A helper script waits until that server is ready
 3. Electron opens the TodoDesk window and loads the UI
 
-Leave the terminal open while you work. If you change React files, the window updates automatically (hot reload).
+Leave the terminal open while you work. If you change React files, the window updates automatically (hot reload). Changes in `electron/` (main process, preload, database) need a restart of `npm run dev`.
 
 ### Useful scripts
 
@@ -91,10 +92,13 @@ Leave the terminal open while you work. If you change React files, the window up
 | `npm run dev`        | Run the desktop app for development                       |
 | `npm run build`      | Type-check TypeScript and build the UI for production     |
 | `npm run test:db`    | Run a small SQLite create/read/update/delete smoke test   |
+| `npm run test:project-activity` | Test project status, activity history, and additional tasks |
 | `npm run dist`       | Build the UI and package an installer for your current OS |
 | `npm run dist:win`   | Package a Windows `.exe` installer                        |
 | `npm run dist:mac`   | Package a macOS `.dmg`                                    |
 | `npm run dist:linux` | Package a Linux AppImage                                  |
+
+Other test scripts: `test:p1`, `test:p2`, `test:web-scanner`, `test:audit`, `test:traceroute`, `test:seo`, `test:scanner`, `test:bg-remove`, and `test:quiz`. Run any of them with `npm run <name>`.
 
 Stop the app with `Ctrl+C` in the terminal, or close the TodoDesk window.
 
@@ -107,19 +111,62 @@ Stop the app with `Ctrl+C` in the terminal, or close the TodoDesk window.
 When the window opens you will see:
 
 - A **custom title bar** (minimize, maximize/restore, close)
-- A **sidebar** with Todo, Clipboard, Markdown, Assistant, and Settings
-- A **New Task** button
+- A **sidebar** with Todo, Clipboard, Markdown, Assistant, Web Analyze, Scanner, BG Remover, Quiz, and Settings
+- The **Projects** page, with a default **Inbox** project and its **General** task list
 
-Tasks, clipboard history, and saved Markdown documents persist after you close and reopen the app.
+Projects, tasks, clipboard history, and saved Markdown documents persist after you close and reopen the app. TodoDesk also reopens the screen you were last using.
+
+### Projects
+
+Todo works in three levels: **Projects → Task lists → Tasks**.
+
+Click **Create Project** to add a project with a name (required) and optional description, start date, deadline, and resource links. Use **Add link** and **Add more** to attach up to 20 links, such as Google Docs or Figma. Each new project starts with a **General** task list.
+
+The Projects page shows overview cards (Projects, Active, Completed, Overdue, Total tasks) and lets you:
+
+- **Search** by project name, description, or task list name
+- **Filter:** All, Active, In Progress, Not Started, On Hold, Completed, Overdue
+- **Sort:** Oldest, Newest, Recently updated, Deadline, Alphabetical, Progress
+
+Each project card shows its dates, status, progress, and task lists. A check mark means the list is completed. Click a card to open the project, or use its menu to edit or delete it.
+
+**Project details drawer**
+
+Click the eye icon on a project card, or **Details** inside a project, to open a drawer on the right. It shows:
+
+- **Overview:** start date, deadline, task lists, and task counts
+- **Description**
+- **Resource links**, which open in your browser
+- **Task lists** with their status and progress
+- **Activity:** a history of task lists being created, updated, deleted, or changing status
+
+### Task lists
+
+Open a project to see its overview cards and task lists. Click **New List** to add a list with a name, optional description, start date, and end date.
+
+Each list has a status you can change from its card: **Not Started**, **Running**, **On Hold**, or **Completed**. A completed list always shows 100% progress. Every project keeps at least one list.
+
+A project's status is worked out from its lists, checked in this order:
+
+| Project status  | When                                                          |
+| --------------- | ------------------------------------------------------------- |
+| **No Lists**    | The project has no lists                                      |
+| **Active**      | Any list is Running                                           |
+| **Completed**   | Every list is Completed (project progress shows 100%)         |
+| **Not Started** | Every list is Not Started                                     |
+| **On Hold**     | Any list is On Hold                                           |
+| **In Progress** | The lists are a mix of Completed and Not Started              |
 
 ### Create a task
 
-1. Click **New Task** (or press `Ctrl+N` / `Cmd+N`)
-2. Enter a **title** (required)
-3. Optionally add a description, priority, due date, and tags
-4. Click **Create task**
+1. Open a project, then a task list
+2. Click **New Task** (or press `Ctrl+N` / `Cmd+N`)
+3. Enter a **title** (required)
+4. Optionally add a description, priority, due date, and tags
+5. Check **Additional task** if the task is extra work
+6. Click **Create task**
 
-Empty titles are rejected. Tags: type a word and press Enter.
+Empty titles are rejected. Tags: type a word and press Enter or a comma.
 
 ### Edit, complete, or delete
 
@@ -128,18 +175,21 @@ Each task card has:
 - A checkbox to mark it complete / incomplete
 - An edit button
 - A delete button
+- Its priority, due date, and tags, plus an **Additional** badge after the date when the task is marked additional
 
-Completed tasks look visually distinct (muted + strikethrough).
+Completed tasks look visually distinct (muted + strikethrough) and stay below incomplete tasks.
 
 If **Confirm before deleting tasks** is enabled in Settings, delete asks for confirmation first.
 
 ### Search, filter, and sort
 
-On task pages you can:
+Inside a task list you can:
 
 - **Search** by title, description, or tags (`Ctrl+F` / `Cmd+F`)
 - **Filter:** All, Pending, Completed, High / Medium / Low Priority, Today, Upcoming, Overdue, Additional
 - **Sort:** Newest, Oldest, Due Date, Priority, Alphabetical
+
+The project and task filter dropdowns show how many items match each option.
 
 ### Clipboard
 
@@ -150,7 +200,7 @@ Click **Clipboard** in the sidebar. TodoDesk watches the system clipboard and sa
 - Pin / unpin items; delete removes an item immediately (no confirmation)
 - Search filters clipboard content
 
-**Filter / sort bar** (under search):
+**Filter / sort bar** (next to search):
 
 | Control  | Behavior                            |
 | -------- | ----------------------------------- |
@@ -158,7 +208,7 @@ Click **Clipboard** in the sidebar. TodoDesk watches the system clipboard and sa
 | **Pin**  | Show only pinned items              |
 | **Sort** | Last Copied ↓ / ↑, Copy Count ↓ / ↑ |
 
-Default state when the page opens:
+Default state on first use (later visits remember your last choice):
 
 - **All** is selected
 - Sort is **Last Copied ↓** (`last_copied_at` newest first)
@@ -206,36 +256,61 @@ Assistant page → preload aiAPI → IPC → AI service → repository + Ollama
 User message → save → load history → Ollama (/api/chat) → save assistant reply
 ```
 
-Model: `llama3.2`.
+Chat model: `llama3.2`. Image model: `qwen2.5vl`.
 
 Before chatting:
 
 ```bash
 ollama serve
 ollama pull llama3.2
+ollama pull qwen2.5vl   # only needed for image messages
 ```
 
 Then open Assistant:
 
 - **New Chat** creates a conversation (title updates from the first user message)
 - Selecting a conversation loads its messages from the database
+- Attach a PNG, JPG, WEBP, or GIF image to ask about it
 - Delete removes the conversation and its messages
 - If Ollama fails after the user message is saved, the message stays and **Retry** regenerates the reply
 
 If Ollama is stopped, or the model is missing, the page shows a short error instead of a stack trace.
 
+### Web Analyze
+
+Click **Web Analyze** in the sidebar and pick a tool:
+
+- **Web Scanner:** security posture, including TLS, headers, DNS, exposures, and reputation heuristics
+- **Web Audit:** a page's SEO, accessibility, performance, security, HTML, links, and images
+- **Traceroute:** the network path from your computer to a destination
+- **SEO Toolkit:** sitemaps, site crawl, SEO reports, and Google Search Console (see [docs/SEO_TOOLKIT.md](docs/SEO_TOOLKIT.md))
+
+### Scanner
+
+Click **Scanner** in the sidebar to scan files locally with hash signatures, static heuristics, and optional ClamAV. It has **Scan**, **History**, and **Quarantine** tabs. See [docs/MALWARE_SCANNER_IMPLEMENTATION.md](docs/MALWARE_SCANNER_IMPLEMENTATION.md).
+
+### BG Remover
+
+Click **BG Remover** in the sidebar to remove image backgrounds on your computer with U²-Net. The model is downloaded the first time you use it. See [docs/BACKGROUND_REMOVER.md](docs/BACKGROUND_REMOVER.md).
+
+### Quiz
+
+Click **Quiz** in the sidebar to generate quizzes with a local Ollama model, take them with an optional timer, and track your progress. The **History** tab can be filtered by topic, difficulty, date, and score. Choose the model in **AI Settings**.
+
 ### Keyboard shortcuts
 
 | Shortcut           | Action                         |
 | ------------------ | ------------------------------ |
-| `Ctrl+N` / `Cmd+N` | New task                       |
+| `Ctrl+N` / `Cmd+N` | New task (inside a task list)  |
 | `Ctrl+F` / `Cmd+F` | Focus search                   |
-| `Esc`              | Close the open modal or dialog |
+| `Ctrl+Enter` / `Cmd+Enter` | Save the task form from the title field |
+| `Esc`              | Close the open task modal, delete dialog, details drawer, or dropdown |
+| `↑` / `↓`          | Move through an open filter or sort dropdown |
 
 ### Settings
 
 - **Theme:** Light, Dark, or System
-- **Confirm before deleting tasks** (task delete only; clipboard and Markdown delete are instant)
+- **Confirm before deleting tasks** (applies to projects, task lists, and tasks; clipboard and Markdown delete are instant)
 - **Clear completed** or **Clear all tasks** (both ask for confirmation)
 - App name, version, and storage location
 
@@ -250,7 +325,7 @@ Electron main process          (Node.js: window, files, SQLite)
         ↓
 Preload script                 (contextBridge — the only bridge)
         ↓
-Secure APIs                    window.todoAPI / settingsAPI / clipboardAPI / markdownAPI / aiAPI / windowAPI
+Secure APIs                    window.todoAPI / settingsAPI / clipboardAPI / … (one per feature)
         ↓
 React renderer                 (the UI you see)
 ```
@@ -270,8 +345,9 @@ Example: creating a task
 2. `todoService.create()` calls `window.todoAPI.createTodo(...)`
 3. The preload script sends an IPC message (`todos:create`)
 4. The main process validates the input and writes to SQLite
-5. The result is returned to React
-6. React refreshes the list from the database
+5. The result is returned to React as `{ ok: true, data }` or a structured error
+6. `unwrap()` in `src/utils/errors.ts` returns the data or throws an `AppError`
+7. React updates its state with the saved task
 
 The database is the source of truth. React state is only the current UI snapshot.
 
@@ -281,30 +357,46 @@ The database is the source of truth. React state is only the current UI snapshot
 app/
 ├── electron/                 # Desktop / main process
 │   ├── main.js               # Window, security, app lifecycle, clipboard watcher start/stop
-│   ├── preload.cjs           # Exposes todoAPI, settingsAPI, clipboardAPI, markdownAPI, aiAPI, windowAPI
+│   ├── preload.cjs           # Exposes one API per feature to the renderer
 │   ├── clipboardWatcher.js   # Polls OS clipboard; ignores TodoDesk “copy again”
-│   ├── ai/
-│   │   ├── ollamaClient.js   # Local Ollama chat (llama3.2)
-│   │   └── aiService.js      # Persist messages + call Ollama
+│   ├── sessionStore.js       # Remembers the last UI session
 │   ├── windowState.js        # Remembers window size and position
 │   ├── ipc/
-│   │   └── register.js       # IPC handlers (errors wrapped, never swallowed)
-│   └── database/
-│       ├── connection.js     # Open / save the SQLite file
-│       ├── migrations.js     # Schema versioning
-│       ├── todoRepository.js
-│       ├── todoValidation.js
-│       ├── clipboardRepository.js
-│       ├── markdownRepository.js
-│       ├── aiRepository.js   # AI conversations / messages
-│       └── settingsRepository.js
+│   │   ├── register.js       # IPC handlers (errors wrapped, never swallowed)
+│   │   └── ipcError.js       # Structured IPC errors
+│   ├── database/
+│   │   ├── connection.js     # Open / save the SQLite file
+│   │   ├── migrations.js     # Schema versioning
+│   │   ├── projectRepository.js          # Projects and task lists
+│   │   ├── projectActivityRepository.js  # Project activity history
+│   │   ├── todoRepository.js
+│   │   ├── todoValidation.js
+│   │   └── *Repository.js    # One repository per feature
+│   ├── ai/                   # Ollama clients and the Assistant service
+│   ├── bgRemove/
+│   ├── quiz/
+│   ├── scanner/
+│   ├── seoToolkit/
+│   ├── traceroute/
+│   ├── webAnalyze/
+│   ├── webAudit/
+│   └── webScanner/
 ├── src/                      # React UI (renderer)
-│   ├── components/           # Cards, modal, dialogs, tabs, clipboard filter bar
-│   ├── pages/                # Todo, Clipboard, Markdown, Assistant, Settings
+│   ├── components/ui/        # Shared modal, dialogs, tabs, search bar, FilterDropdown
+│   ├── pages/                # One folder per feature
+│   │   ├── todo/             # Pages plus its own components, services, store, types, utils
+│   │   ├── clipboard/
+│   │   ├── markdown/
+│   │   ├── assistant/
+│   │   ├── webanalize/
+│   │   ├── scanner/
+│   │   ├── bgremover/
+│   │   ├── quiz/
+│   │   └── settings/
 │   ├── layouts/              # Title bar, sidebar, app shell
+│   ├── navigation/           # View routing
+│   ├── session/              # Saves and restores the UI session
 │   ├── hooks/
-│   ├── services/             # Calls the preload APIs (no DB code here)
-│   ├── store/                # React context for todos, clipboard, and settings
 │   ├── utils/
 │   ├── types/
 │   ├── App.tsx
@@ -312,7 +404,9 @@ app/
 ├── scripts/
 │   ├── dev-electron.mjs      # Waits for Vite, then launches Electron
 │   ├── smoke-db.mjs          # SQLite CRUD + clipboard + markdown + AI smoke tests
-│   └── inspect-db.mjs        # Print tables from the live database file
+│   ├── test-*.mjs            # Feature tests
+│   └── inspect-db.mjs        # Print migrations, settings, and todos from the live database
+├── docs/                     # Feature notes
 ├── public/
 ├── build/icon.png
 ├── index.html
@@ -323,7 +417,14 @@ app/
 
 ### Preload API (what React is allowed to call)
 
+A few examples (see `electron/preload.cjs` for the full list):
+
 ```javascript
+window.todoAPI.getProjects();
+window.todoAPI.createProject(input);
+window.todoAPI.getProjectActivities(id);
+window.todoAPI.getTaskLists(projectId);
+window.todoAPI.createTaskList(projectId, input);
 window.todoAPI.getTodos();
 window.todoAPI.createTodo(todo);
 window.todoAPI.updateTodo(id, todo);
@@ -346,12 +447,15 @@ window.markdownAPI.saveDocument({ id, content });
 window.markdownAPI.deleteDocument(id);
 
 window.aiAPI.getStatus();
-window.aiAPI.chat(messages);
+window.aiAPI.createConversation();
+window.aiAPI.sendMessage(conversationId, content);
 
 window.windowAPI.minimize();
 window.windowAPI.maximize();
 window.windowAPI.close();
 ```
+
+The other exposed APIs are `sessionAPI`, `webScannerAPI`, `webAuditAPI`, `seoToolkitAPI`, `tracerouteAPI`, `quizAPI`, `scannerAPI`, and `bgRemoveAPI`.
 
 ---
 
@@ -371,18 +475,35 @@ The file name is `tododesk.sqlite` inside Electron’s user-data folder:
 
 Window size and position are stored next to it in `window-state.json`. Last UI session (active view, navigation context, filters, drafts, scroll) is stored in `app-session.json` in the same folder and restored on startup.
 
+### Project and task list tables
+
+```text
+projects
+  id, name, description, startDate, deadline, resourceLinks (JSON), createdAt, updatedAt
+
+task_lists
+  id, projectId, name, description, status, startDate, deadline, position, createdAt, updatedAt
+
+project_activities
+  id, projectId, taskListId, taskListName, activityType, oldValue, newValue, description, createdAt
+```
+
+`task_lists.status` is `not_started`, `running`, `on_hold`, or `completed`. Project status is calculated in the UI and is not stored. Deleting a project also deletes its lists, tasks, and activity.
+
 ### Todo fields
 
 Each row in `todos` matches this shape:
 
 ```text
 id            unique id
+listId        the task list it belongs to
 title         required
 description   optional notes
 completed     true / false
 priority      low | medium | high
 dueDate       ISO date string or empty
 tags          JSON array of strings
+additional    true / false
 createdAt     ISO timestamp
 updatedAt     ISO timestamp
 ```
@@ -424,6 +545,23 @@ Current migrations:
 2. Clipboard history
 3. Markdown documents
 4. AI conversations + messages
+5. AI message images
+6. Form analyses (later removed)
+7. Web audits
+8. Quiz system
+9. Projects and task lists (replaces the old flat todos)
+10. Project deadlines
+11. Project start dates
+12. Task list dates
+13. Task list descriptions
+14. Task list status
+15. Malware scanner
+16. Web scanner (replaces Form Assistant)
+17. Traceroute history
+18. SEO Toolkit history
+19. Project activities
+20. Project resource links
+21. Additional tasks
 
 ### Inspect or test the database
 
@@ -431,7 +569,7 @@ Current migrations:
 npm run test:db
 ```
 
-To print the live app database (migrations, settings, todos, clipboard, markdown, AI):
+To print migrations, settings, and todos from the live app database:
 
 ```bash
 node scripts/inspect-db.mjs
@@ -485,6 +623,9 @@ After `npm run dist:win`, run the installer from `release/`. The installed app w
 
 **`npm run dev` opens Vite but no window**  
 Wait a few seconds. Electron starts only after `http://127.0.0.1:5173` responds. If it still fails, stop the terminal with `Ctrl+C` and run `npm run dev` again.
+
+**A new field does not save after editing `electron/`**  
+Restart `npm run dev`. Hot reload only updates the React UI.
 
 **Electron binary missing**  
 Approve install scripts (see [Installation](#installation)) and run `npm install` again.
