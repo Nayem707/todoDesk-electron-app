@@ -1,30 +1,15 @@
 import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Transition } from "motion/react";
-import {
-  ArrowRight,
-  ArrowRightLeft,
-  CalendarClock,
-  CalendarDays,
-  CheckCircle2,
-  CircleDashed,
-  ExternalLink,
-  Link2,
-  ListChecks,
-  ListTodo,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ArrowRight, ArrowRightLeft, ExternalLink, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { EmptyState } from "../../../components/ui/EmptyState";
-import { cn } from "../../../utils/cn";
-import { formatDateTime, getProjectDeadlineInfo, type DeadlineTone } from "../../../utils/dates";
+import { formatDateTime } from "../../../utils/dates";
 import { useProjectDetails } from "../hooks/useProjectDetails";
 import type { Project, ProjectActivity, ProjectActivityType, TaskListStatus } from "../types/todo";
 import { deriveProjectStatus, taskListProgress } from "../utils/projectStatus";
 import { resourceHost, resourceLabel } from "../utils/resourceLinks";
 import { ExpandableText } from "./ExpandableText";
+import { ProgressBar, ProjectStats } from "./ProjectStats";
 import { PROJECT_STATUS, StatusBadge, TASK_LIST_STATUS } from "./StatusBadge";
 
 const ACTIVITY: Record<ProjectActivityType, { label: string; icon: typeof Plus; tone: string }> = {
@@ -37,59 +22,6 @@ const ACTIVITY: Record<ProjectActivityType, { label: string; icon: typeof Plus; 
   list_updated: { label: "List updated", icon: Pencil, tone: "text-amber-600 dark:text-amber-400" },
   list_deleted: { label: "List deleted", icon: Trash2, tone: "text-rose-600 dark:text-rose-400" },
 };
-
-function percent(done: number, total: number) {
-  return total > 0 ? Math.round((done / total) * 100) : 0;
-}
-
-function ProgressBar({ value }: { value: number }) {
-  return (
-    <div className="h-2 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
-      <div className="h-full rounded-full bg-[rgb(var(--accent))]" style={{ width: `${value}%` }} />
-    </div>
-  );
-}
-
-const DEADLINE_TONE: Record<DeadlineTone, string> = {
-  none: "text-[rgb(var(--muted))]",
-  ok: "text-teal-700 dark:text-teal-300",
-  soon: "text-amber-700 dark:text-amber-300",
-  today: "text-orange-700 dark:text-orange-300",
-  overdue: "text-rose-700 dark:text-rose-300",
-};
-
-function formatDate(value: string | null) {
-  return value
-    ? new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
-    : "Not set";
-}
-
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  hintClassName,
-}: {
-  icon: typeof Plus;
-  label: string;
-  value: string | number;
-  hint?: string;
-  hintClassName?: string;
-}) {
-  return (
-    <div className="min-w-0 rounded-xl border border-[rgb(var(--border))] bg-black/[0.02] p-3 dark:bg-white/[0.03]">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--muted))]">
-        <Icon size={14} className="shrink-0" aria-hidden="true" />
-        <span className="truncate">{label}</span>
-      </p>
-      <p className="mt-1.5 truncate text-base font-semibold tabular-nums">{value}</p>
-      {hint ? (
-        <p className={cn("mt-0.5 truncate text-[11px] text-[rgb(var(--muted))]", hintClassName)}>{hint}</p>
-      ) : null}
-    </div>
-  );
-}
 
 function ListStatus({ value }: { value: string | null }) {
   const details = TASK_LIST_STATUS[value as TaskListStatus];
@@ -199,8 +131,6 @@ function DrawerPanel({ project, onClose }: { project: Project; onClose: () => vo
   const reduceMotion = useReducedMotion();
   const { lists, activities, loading, error } = useProjectDetails(project.id);
   const status = PROJECT_STATUS[deriveProjectStatus(project.lists)];
-  const progress = percent(project.completedCount, project.taskCount);
-  const deadline = getProjectDeadlineInfo(project.deadline);
   const liveListIds = new Set(lists.map((list) => list.id));
   const hidden = reduceMotion ? { opacity: 0 } : { x: "100%" };
   const shown = reduceMotion ? { opacity: 1 } : { x: 0 };
@@ -298,36 +228,7 @@ function DrawerPanel({ project, onClose }: { project: Project; onClose: () => vo
         >
           <section aria-label="Project overview" className="grid gap-4">
             <h3 className="-mb-1 text-sm font-semibold">Overview</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <StatCard icon={CalendarDays} label="Start date" value={formatDate(project.startDate)} />
-              <StatCard
-                icon={CalendarClock}
-                label="Deadline"
-                value={formatDate(project.deadline)}
-                hint={project.deadline ? deadline.label : undefined}
-                hintClassName={DEADLINE_TONE[deadline.tone]}
-              />
-            </div>
-            <div className="-mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <StatCard icon={ListChecks} label="Task lists" value={project.listCount} />
-              <StatCard icon={ListTodo} label="Total tasks" value={project.taskCount} />
-              <StatCard icon={CheckCircle2} label="Completed" value={project.completedCount} />
-              <StatCard
-                icon={CircleDashed}
-                label="Remaining"
-                value={project.taskCount - project.completedCount}
-              />
-            </div>
-            <div>
-              <p className="mb-1.5 text-xs font-medium text-[rgb(var(--muted))]">Overall progress</p>
-              <div className="mb-1.5 flex justify-between text-xs text-[rgb(var(--muted))]">
-                <span>
-                  {project.completedCount}/{project.taskCount} tasks done
-                </span>
-                <span className="tabular-nums">{progress}%</span>
-              </div>
-              <ProgressBar value={progress} />
-            </div>
+            <ProjectStats project={project} />
           </section>
 
           <section aria-label="Project description">

@@ -2,8 +2,7 @@ import { useMemo } from "react";
 import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ExpandableText } from "./components/ExpandableText";
-import { ProjectDeadlineBadge } from "./components/ProjectDeadlineBadge";
-import { ProjectStartDateBadge } from "./components/ProjectStartDateBadge";
+import { ProjectStats } from "./components/ProjectStats";
 import { TaskListCard } from "./components/TaskListCard";
 import type { Project, TaskList, TaskListStatus } from "./types/todo";
 
@@ -39,11 +38,6 @@ export function ProjectDetailsPage({
   onDeleteList,
   onChangeListStatus,
 }: ProjectDetailsPageProps) {
-  const progress =
-    project.taskCount > 0
-      ? Math.round((project.completedCount / project.taskCount) * 100)
-      : 0;
-
   const sortedLists = useMemo(
     () =>
       [...lists].sort(
@@ -80,13 +74,6 @@ export function ProjectDetailsPage({
           ) : (
             <p className="mt-1 text-sm text-[rgb(var(--muted))]">No description</p>
           )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <ProjectStartDateBadge startDate={project.startDate} />
-            <ProjectDeadlineBadge deadline={project.deadline} />
-          </div>
-          <p className="mt-2 text-xs text-[rgb(var(--muted))]">
-            {project.completedCount}/{project.taskCount} tasks · {progress}% complete
-          </p>
         </div>
         <button
           type="button"
@@ -97,6 +84,10 @@ export function ProjectDetailsPage({
           New List
         </button>
       </div>
+
+      <section aria-label="Project overview">
+        <ProjectStats project={project} />
+      </section>
 
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2">
