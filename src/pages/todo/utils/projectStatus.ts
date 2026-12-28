@@ -1,4 +1,4 @@
-import type { ProjectStatus, TaskList, TaskListStatus } from "../types/todo";
+import type { Project, ProjectStatus, TaskList, TaskListStatus } from "../types/todo";
 
 /** A list marked completed always shows full progress. */
 export function taskListProgress(list: Pick<TaskList, "status" | "completedCount" | "taskCount">) {
@@ -30,4 +30,12 @@ export function deriveProjectStatus(lists: { status: TaskListStatus }[]): Projec
   }
   // Only a mix of completed and not_started lists remains.
   return "in_progress";
+}
+
+/** A project whose lists are all completed shows full progress. */
+export function projectProgress(project: Pick<Project, "lists" | "completedCount" | "taskCount">) {
+  if (deriveProjectStatus(project.lists) === "completed") {
+    return 100;
+  }
+  return project.taskCount > 0 ? Math.round((project.completedCount / project.taskCount) * 100) : 0;
 }

@@ -1,5 +1,5 @@
 import type { Project } from "../types/todo";
-import { deriveProjectStatus } from "../utils/projectStatus";
+import { deriveProjectStatus, projectProgress } from "../utils/projectStatus";
 import { ScheduledCard } from "./ScheduledCard";
 import { PROJECT_STATUS } from "./StatusBadge";
 
@@ -18,10 +18,7 @@ export function ProjectCard({
   onEdit,
   onDelete,
 }: ProjectCardProps) {
-  const progress =
-    project.taskCount > 0
-      ? Math.round((project.completedCount / project.taskCount) * 100)
-      : 0;
+  const progress = projectProgress(project);
   const progressSummary = `${project.listCount} ${
     project.listCount === 1 ? "list" : "lists"
   } | ${project.completedCount}/${project.taskCount} ${

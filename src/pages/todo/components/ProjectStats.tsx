@@ -2,6 +2,7 @@ import { CalendarClock, CalendarDays, CheckCircle2, CircleDashed, ListChecks, Li
 import { cn } from "../../../utils/cn";
 import { getProjectDeadlineInfo, type DeadlineTone } from "../../../utils/dates";
 import type { Project } from "../types/todo";
+import { projectProgress } from "../utils/projectStatus";
 
 const DEADLINE_TONE: Record<DeadlineTone, string> = {
   none: "text-[rgb(var(--muted))]",
@@ -54,8 +55,7 @@ export function StatCard({
 
 export function ProjectStats({ project }: { project: Project }) {
   const deadline = getProjectDeadlineInfo(project.deadline);
-  const progress =
-    project.taskCount > 0 ? Math.round((project.completedCount / project.taskCount) * 100) : 0;
+  const progress = projectProgress(project);
 
   return (
     <div className="grid gap-4">

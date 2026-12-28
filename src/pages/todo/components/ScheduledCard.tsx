@@ -4,6 +4,8 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  CircleCheck,
+  CircleX,
   Eye,
   MoreVertical,
   Pencil,
@@ -27,7 +29,7 @@ interface ScheduledCardProps {
   title: string;
   description: string;
   /** When set, these titles replace the description. */
-  items?: { id: string; name: string }[];
+  items?: { id: string; name: string; status: TaskListStatus }[];
   badge?: StatusDetails;
   onView?: () => void;
   progress: number;
@@ -191,6 +193,40 @@ export function ScheduledCard({
     }
   };
 
+  const dates = (
+    <section
+      className={cn("grid grid-cols-2 gap-3", items ? "mt-3" : "mt-5")}
+      aria-label={`${entityLabel} dates`}
+    >
+      <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[rgb(var(--border))] px-3 py-2.5">
+        <CalendarDays
+          size={17}
+          className="shrink-0 text-[rgb(var(--muted))]"
+          aria-hidden="true"
+        />
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-[rgb(var(--muted))]">Start Date</p>
+          <p className="mt-0.5 truncate text-sm font-medium">
+            {formatCardDate(startDate, "No start date")}
+          </p>
+        </div>
+      </div>
+      <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[rgb(var(--border))] px-3 py-2.5">
+        <CalendarClock
+          size={17}
+          className="shrink-0 text-[rgb(var(--muted))]"
+          aria-hidden="true"
+        />
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-[rgb(var(--muted))]">End Date</p>
+          <p className="mt-0.5 truncate text-sm font-medium">
+            {formatCardDate(deadline, "No end date")}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+
   return (
     <article
       onClick={onOpen}
@@ -286,17 +322,7 @@ export function ScheduledCard({
       </header>
 
       {items ? (
-        <ul
-          aria-label={`${entityLabel} lists`}
-          className="mt-2 max-h-32 space-y-1 overflow-y-auto text-sm text-[rgb(var(--muted))]"
-        >
-          {items.map((item) => (
-            <li key={item.id} className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[rgb(var(--muted))]" />
-              <span className="truncate">{item.name}</span>
-            </li>
-          ))}
-        </ul>
+        dates
       ) : description ? (
         <ExpandableText
           text={description}
@@ -385,34 +411,35 @@ export function ScheduledCard({
         </div>
       </section>
 
-      <section className="mt-5 grid grid-cols-2 gap-3" aria-label={`${entityLabel} dates`}>
-        <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[rgb(var(--border))] px-3 py-2.5">
-          <CalendarDays
-            size={17}
-            className="shrink-0 text-[rgb(var(--muted))]"
-            aria-hidden="true"
-          />
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[rgb(var(--muted))]">Start Date</p>
-            <p className="mt-0.5 truncate text-sm font-medium">
-              {formatCardDate(startDate, "No start date")}
-            </p>
-          </div>
-        </div>
-        <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[rgb(var(--border))] px-3 py-2.5">
-          <CalendarClock
-            size={17}
-            className="shrink-0 text-[rgb(var(--muted))]"
-            aria-hidden="true"
-          />
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[rgb(var(--muted))]">End Date</p>
-            <p className="mt-0.5 truncate text-sm font-medium">
-              {formatCardDate(deadline, "No end date")}
-            </p>
-          </div>
-        </div>
-      </section>
+      {items ? (
+        <ul
+          aria-label={`${entityLabel} lists`}
+          className="mt-4 space-y-1 border-t border-[rgb(var(--border))] pt-3 text-sm text-[rgb(var(--muted))]"
+        >
+          {items.map((item) => (
+            <li key={item.id} className="flex items-center gap-2">
+              {item.status === "completed" ? (
+                <CircleCheck
+                  size={15}
+                  role="img"
+                  aria-label="Completed"
+                  className="shrink-0 text-green-600 dark:text-green-400"
+                />
+              ) : (
+                <CircleX
+                  size={15}
+                  role="img"
+                  aria-label="Not completed"
+                  className="shrink-0 text-rose-500 dark:text-rose-400"
+                />
+              )}
+              <span className="truncate">{item.name}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        dates
+      )}
     </article>
   );
 }

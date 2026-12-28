@@ -1,6 +1,6 @@
 import { getProjectDeadlineInfo } from "../../../utils/dates";
 import type { Project, ProjectStatus } from "../types/todo";
-import { deriveProjectStatus } from "./projectStatus";
+import { deriveProjectStatus, projectProgress } from "./projectStatus";
 
 export type ProjectFilter = "all" | "overdue" | Exclude<ProjectStatus, "empty">;
 export type ProjectSort = "oldest" | "newest" | "updated" | "deadline" | "alphabetical" | "progress";
@@ -54,7 +54,6 @@ function matchesProjectSearch(project: Project, search: string) {
 }
 
 const time = (value: string) => new Date(value).getTime();
-const ratio = (project: Project) => (project.taskCount > 0 ? project.completedCount / project.taskCount : 0);
 
 const COMPARE: Record<ProjectSort, (a: Project, b: Project) => number> = {
   oldest: (a, b) => time(a.createdAt) - time(b.createdAt),
@@ -67,7 +66,7 @@ const COMPARE: Record<ProjectSort, (a: Project, b: Project) => number> = {
     return time(a.deadline) - time(b.deadline);
   },
   alphabetical: (a, b) => a.name.localeCompare(b.name),
-  progress: (a, b) => ratio(b) - ratio(a),
+  progress: (a, b) => projectProgress(b) - projectProgress(a),
 };
 
 export function queryProjects(projects: Project[], { search, filter, sort }: ProjectQuery) {
