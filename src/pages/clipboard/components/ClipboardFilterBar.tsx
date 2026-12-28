@@ -1,3 +1,11 @@
+import {
+  ArrowDown01,
+  ArrowDown10,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  type LucideIcon,
+} from "lucide-react";
+import { FilterDropdown } from "../../../components/ui/FilterDropdown";
 import type { ClipboardFilter, ClipboardSort } from "../types/clipboard";
 import { cn } from "../../../utils/cn";
 
@@ -6,11 +14,11 @@ const FILTERS: { id: ClipboardFilter; label: string }[] = [
   { id: "pinned", label: "Pin" },
 ];
 
-const SORTS: { id: ClipboardSort; label: string }[] = [
-  { id: "lastCopiedDesc", label: "Last Copied ↓" },
-  { id: "lastCopiedAsc", label: "Last Copied ↑" },
-  { id: "copyCountDesc", label: "Copy Count ↓" },
-  { id: "copyCountAsc", label: "Copy Count ↑" },
+const SORTS: { id: ClipboardSort; label: string; icon: LucideIcon }[] = [
+  { id: "lastCopiedDesc", label: "Last Copied ↓", icon: ArrowDownWideNarrow },
+  { id: "lastCopiedAsc", label: "Last Copied ↑", icon: ArrowUpNarrowWide },
+  { id: "copyCountDesc", label: "Copy Count ↓", icon: ArrowDown10 },
+  { id: "copyCountAsc", label: "Copy Count ↑", icon: ArrowDown01 },
 ];
 
 interface ClipboardFilterBarProps {
@@ -53,21 +61,13 @@ export function ClipboardFilterBar({
         })}
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-[rgb(var(--muted))]">
-        <span className="sr-only">Sort clipboard items</span>
-        <select
-          value={sort}
-          onChange={(event) => onSortChange(event.target.value as ClipboardSort)}
-          className="rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-2 text-sm text-[rgb(var(--text))] outline-none focus:ring-2 focus:ring-[rgb(var(--accent))]"
-          aria-label="Sort clipboard items"
-        >
-          {SORTS.map((item) => (
-            <option key={item.id} value={item.id}>
-              Sort: {item.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <FilterDropdown
+        items={SORTS}
+        value={sort}
+        onChange={onSortChange}
+        ariaLabel="Sort clipboard items"
+        className="w-44"
+      />
     </div>
   );
 }

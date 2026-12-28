@@ -2,7 +2,11 @@ import { useMemo } from "react";
 import {
   AlarmClock,
   ArrowDown,
+  ArrowDownAZ,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
   CalendarClock,
+  CalendarDays,
   CheckCircle2,
   Circle,
   Flag,
@@ -29,12 +33,12 @@ const FILTERS: { id: FilterOption; label: string; icon: LucideIcon }[] = [
   { id: "additional", label: "Additional", icon: ListPlus },
 ];
 
-const SORTS: { id: SortOption; label: string }[] = [
-  { id: "newest", label: "Newest" },
-  { id: "oldest", label: "Oldest" },
-  { id: "dueDate", label: "Due Date" },
-  { id: "priority", label: "Priority" },
-  { id: "alphabetical", label: "Alphabetical" },
+const SORTS: { id: SortOption; label: string; icon: LucideIcon }[] = [
+  { id: "newest", label: "Newest", icon: ArrowDownWideNarrow },
+  { id: "oldest", label: "Oldest", icon: ArrowUpNarrowWide },
+  { id: "dueDate", label: "Due Date", icon: CalendarDays },
+  { id: "priority", label: "Priority", icon: Flag },
+  { id: "alphabetical", label: "Alphabetical", icon: ArrowDownAZ },
 ];
 
 interface FilterBarProps {
@@ -63,18 +67,13 @@ export function FilterBar({ todos, filter, sort, onFilterChange, onSortChange }:
         onChange={onFilterChange}
         ariaLabel="Filter tasks"
       />
-      <select
+      <FilterDropdown
+        items={SORTS}
         value={sort}
-        onChange={(event) => onSortChange(event.target.value as SortOption)}
-        className="rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[rgb(var(--accent))]"
-        aria-label="Sort tasks"
-      >
-        {SORTS.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.label}
-          </option>
-        ))}
-      </select>
+        onChange={onSortChange}
+        ariaLabel="Sort tasks"
+        className="w-40"
+      />
     </div>
   );
 }

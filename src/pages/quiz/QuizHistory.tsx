@@ -1,7 +1,27 @@
 import { useMemo, useState } from "react";
-import { TimerOff, Trash2 } from "lucide-react";
+import {
+  Calendar,
+  CalendarDays,
+  CalendarRange,
+  Flame,
+  Gauge,
+  Layers,
+  Signal,
+  SignalHigh,
+  SignalLow,
+  SignalMedium,
+  Sun,
+  Tag,
+  Target,
+  TimerOff,
+  Trash2,
+  TrendingDown,
+  Trophy,
+  type LucideIcon,
+} from "lucide-react";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { FilterDropdown, type FilterDropdownItem } from "../../components/ui/FilterDropdown";
 import { SearchBar } from "../../components/ui/SearchBar";
 import { CARD } from "./constants/styles";
 import { useQuizLibrary } from "./hooks/useQuizLibrary";
@@ -13,8 +33,35 @@ import { DIFFICULTY_LABEL, accuracyTone, formatElapsed } from "./utils/quizForma
 type DateFilter = "all" | "today" | "week" | "month";
 type ScoreFilter = "all" | "high" | "mid" | "low";
 
-const SELECT =
-  "rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[rgb(var(--accent))]";
+const DIFFICULTY_ICONS: Record<QuizDifficulty, LucideIcon> = {
+  easy: SignalLow,
+  medium: SignalMedium,
+  hard: SignalHigh,
+  expert: Flame,
+};
+
+const DIFFICULTY_ITEMS: FilterDropdownItem<"all" | QuizDifficulty>[] = [
+  { id: "all", label: "All difficulties", icon: Signal },
+  ...(Object.keys(DIFFICULTY_LABEL) as QuizDifficulty[]).map((id) => ({
+    id,
+    label: DIFFICULTY_LABEL[id],
+    icon: DIFFICULTY_ICONS[id],
+  })),
+];
+
+const DATE_ITEMS: FilterDropdownItem<DateFilter>[] = [
+  { id: "all", label: "Any date", icon: Calendar },
+  { id: "today", label: "Today", icon: Sun },
+  { id: "week", label: "Last 7 days", icon: CalendarDays },
+  { id: "month", label: "Last 30 days", icon: CalendarRange },
+];
+
+const SCORE_ITEMS: FilterDropdownItem<ScoreFilter>[] = [
+  { id: "all", label: "Any score", icon: Target },
+  { id: "high", label: "80% and above", icon: Trophy },
+  { id: "mid", label: "60–79%", icon: Gauge },
+  { id: "low", label: "Below 60%", icon: TrendingDown },
+];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -86,39 +133,19 @@ export function QuizHistory({ onOpen }: { onOpen: (attemptId: string) => void })
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <SearchBar value={query} onChange={setQuery} placeholder="Search title or topic" ariaLabel="Search quiz history" />
-        <select className={SELECT} value={topic} onChange={(event) => setTopic(event.target.value)} aria-label="Filter by topic">
-          <option value="all">All topics</option>
-          {topics.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
-        <select
-          className={SELECT}
-          value={difficulty}
-          onChange={(event) => setDifficulty(event.target.value as "all" | QuizDifficulty)}
-          aria-label="Filter by difficulty"
-        >
-          <option value="all">All difficulties</option>
-          {(Object.keys(DIFFICULTY_LABEL) as QuizDifficulty[]).map((item) => (
-            <option key={item} value={item}>
-              {DIFFICULTY_LABEL[item]}
-            </option>
-          ))}
-        </select>
-        <select className={SELECT} value={date} onChange={(event) => setDate(event.target.value as DateFilter)} aria-label="Filter by date">
-          <option value="all">Any date</option>
-          <option value="today">Today</option>
-          <option value="week">Last 7 days</option>
-          <option value="month">Last 30 days</option>
-        </select>
-        <select className={SELECT} value={score} onChange={(event) => setScore(event.target.value as ScoreFilter)} aria-label="Filter by score">
-          <option value="all">Any score</option>
-          <option value="high">80% and above</option>
-          <option value="mid">60–79%</option>
-          <option value="low">Below 60%</option>
-        </select>
+        <FilterDropdown
+          items={[
+            { id: "all", label: "All topics", icon: Layers },
+            ...topics.map((item) => ({ id: item, label: item, icon: Tag })),
+          ]}
+          value={topic}
+          onChange={setTopic}
+          ariaLabel="Filter by topic"
+          className="w-40"
+        />
+        <FilterDropdown items={DIFFICULTY_ITEMS} value={difficulty} onChange={setDifficulty} ariaLabel="Filter by difficulty" className="w-40" />
+        <FilterDropdown items={DATE_ITEMS} value={date} onChange={setDate} ariaLabel="Filter by date" className="w-40" />
+        <FilterDropdown items={SCORE_ITEMS} value={score} onChange={setScore} ariaLabel="Filter by score" className="w-44" />
       </div>
 
       <section className={cn(CARD, "p-0")}>

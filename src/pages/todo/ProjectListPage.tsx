@@ -2,10 +2,16 @@ import { useMemo, useRef, type RefObject } from "react";
 import {
   Activity,
   AlarmClock,
+  ArrowDownAZ,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  CalendarClock,
   CheckCircle2,
   Circle,
   CirclePause,
   FolderKanban,
+  Gauge,
+  History,
   ListTodo,
   Loader,
   Plus,
@@ -42,8 +48,16 @@ const FILTER_ICONS: Record<ProjectFilter, LucideIcon> = {
   overdue: AlarmClock,
 };
 
-const selectClass =
-  "rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[rgb(var(--accent))]";
+const SORT_ICONS: Record<ProjectSort, LucideIcon> = {
+  oldest: ArrowUpNarrowWide,
+  newest: ArrowDownWideNarrow,
+  updated: History,
+  deadline: CalendarClock,
+  alphabetical: ArrowDownAZ,
+  progress: Gauge,
+};
+
+const SORT_ITEMS = PROJECT_SORTS.map((item) => ({ ...item, icon: SORT_ICONS[item.id] }));
 
 interface ProjectListPageProps {
   projects: Project[];
@@ -159,18 +173,12 @@ export function ProjectListPage({
               onChange={(filter) => update({ filter })}
               ariaLabel="Filter projects"
             />
-            <select
+            <FilterDropdown
+              items={SORT_ITEMS}
               value={query.sort}
-              onChange={(event) => update({ sort: event.target.value as ProjectSort })}
-              className={selectClass}
-              aria-label="Sort projects"
-            >
-              {PROJECT_SORTS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+              onChange={(sort) => update({ sort })}
+              ariaLabel="Sort projects"
+            />
           </div>
 
           {visible.length === 0 ? (
