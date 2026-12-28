@@ -32,7 +32,7 @@ export interface Project {
   deadline: string | null;
   createdAt: string;
   updatedAt: string;
-  lists: { id: string; name: string }[];
+  lists: { id: string; name: string; status: TaskListStatus }[];
   listCount: number;
   taskCount: number;
   completedCount: number;
@@ -46,6 +46,32 @@ export interface ProjectInput {
 }
 
 export type TaskListStatus = "not_started" | "running" | "on_hold" | "completed";
+
+export type ProjectStatus =
+  | "empty"
+  | "not_started"
+  | "active"
+  | "in_progress"
+  | "on_hold"
+  | "completed";
+
+export type ProjectActivityType =
+  | "list_created"
+  | "list_status_changed"
+  | "list_updated"
+  | "list_deleted";
+
+export interface ProjectActivity {
+  id: string;
+  projectId: string;
+  taskListId: string | null;
+  taskListName: string;
+  activityType: ProjectActivityType;
+  oldValue: string | null;
+  newValue: string | null;
+  description: string;
+  createdAt: string;
+}
 
 export interface TaskList {
   id: string;

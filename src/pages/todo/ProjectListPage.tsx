@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ProjectCard } from "./components/ProjectCard";
+import { ProjectDetailsModal } from "./components/ProjectDetailsModal";
 import type { Project } from "./types/todo";
 
 interface ProjectListPageProps {
@@ -20,6 +22,9 @@ export function ProjectListPage({
   onEdit,
   onDelete,
 }: ProjectListPageProps) {
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const viewing = projects.find((project) => project.id === viewingId);
+
   return (
     <div className="mx-auto max-w-4xl space-y-5 p-6">
       <div className="flex items-end justify-between gap-4">
@@ -70,6 +75,7 @@ export function ProjectListPage({
                 <ProjectCard
                   project={project}
                   onOpen={onOpen}
+                  onView={(selected) => setViewingId(selected.id)}
                   onEdit={onEdit}
                   onDelete={onDelete}
                 />
@@ -78,6 +84,14 @@ export function ProjectListPage({
           })}
         </ul>
       )}
+
+      {viewing ? (
+        <ProjectDetailsModal
+          key={viewing.id}
+          project={viewing}
+          onClose={() => setViewingId(null)}
+        />
+      ) : null}
     </div>
   );
 }

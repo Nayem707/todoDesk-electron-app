@@ -1,9 +1,12 @@
 import type { Project } from "../types/todo";
+import { deriveProjectStatus } from "../utils/projectStatus";
 import { ScheduledCard } from "./ScheduledCard";
+import { PROJECT_STATUS } from "./StatusBadge";
 
 interface ProjectCardProps {
   project: Project;
   onOpen: (project: Project) => void;
+  onView: (project: Project) => void;
   onEdit: (project: Project) => void;
   onDelete: (project: Project) => void;
 }
@@ -11,6 +14,7 @@ interface ProjectCardProps {
 export function ProjectCard({
   project,
   onOpen,
+  onView,
   onEdit,
   onDelete,
 }: ProjectCardProps) {
@@ -29,8 +33,9 @@ export function ProjectCard({
       entityLabel="Project"
       title={project.name}
       description={project.description}
-      descriptionLabel="Project Description:"
       items={project.lists}
+      badge={PROJECT_STATUS[deriveProjectStatus(project.lists)]}
+      onView={() => onView(project)}
       progress={progress}
       progressSummary={progressSummary}
       startDate={project.startDate}

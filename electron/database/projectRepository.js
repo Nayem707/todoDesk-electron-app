@@ -1,5 +1,11 @@
 import crypto from "crypto";
+import { IpcError } from "../ipc/ipcError.js";
 import { getDb, schedulePersist } from "./connection.js";
+import {
+  recordListChanges,
+  recordListCreated,
+  recordListDeleted,
+} from "./projectActivityRepository.js";
 
 const NAME_MAX = 120;
 const DESCRIPTION_MAX = 1000;
@@ -36,6 +42,20 @@ function queryOne(sql, params = []) {
 
 function run(sql, params = []) {
   getDb().run(sql, params);
+  schedulePersist();
+}
+
+function withTransaction(work) {
+  const db = getDb();
+  db.run("BEGIN");
+  try {
+    work(db);
+    db.run("COMMIT");
+  } catch (error) {
+    db.run("ROLLBACK");
+    console.error("[projects] task list write failed", error);
+    throw new IpcError("DATABASE_ERROR", "Could not save the task list. Try again.", "database");
+  }
   schedulePersist();
 }
 
@@ -83,7 +103,7 @@ function normalizeProjectDate(value, label) {
 
 function listSummariesByProject(projectId) {
   const rows = queryAll(
-    `SELECT id, projectId, name FROM task_lists
+    `SELECT id, projectId, name, status FROM task_lists
      ${projectId ? "WHERE projectId = ?" : ""}
      ORDER BY position ASC, createdAt ASC`,
     projectId ? [projectId] : []
@@ -91,7 +111,7 @@ function listSummariesByProject(projectId) {
   const grouped = new Map();
   for (const row of rows) {
     const items = grouped.get(row.projectId) ?? [];
-    items.push({ id: row.id, name: row.name });
+    items.push({ id: row.id, name: row.name, status: row.status });
     grouped.set(row.projectId, items);
   }
   return grouped;
@@ -181,6 +201,11 @@ export function createProject(input = {}) {
       `INSERT INTO task_lists (id, projectId, name, position, createdAt, updatedAt)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [listId, projectId, "General", 0, timestamp, timestamp]
+    );
+    recordListCreated(
+      db,
+      { id: listId, projectId, name: "General", status: "not_started" },
+      timestamp
     );
     db.run("COMMIT");
   } catch (error) {
@@ -287,24 +312,26 @@ export function createTaskList(projectId, input = {}) {
   const position = Number(positionRow?.maxPos ?? -1) + 1;
   const id = crypto.randomUUID();
 
-  run(
-    `INSERT INTO task_lists (id, projectId, name, description, status, startDate, deadline, position, createdAt, updatedAt)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      id,
-      projectId,
-      name,
-      description,
-      status,
-      startDate,
-      deadline,
-      position,
-      timestamp,
-      timestamp,
-    ]
-  );
-
-  run(`UPDATE projects SET updatedAt = ? WHERE id = ?`, [timestamp, projectId]);
+  withTransaction((db) => {
+    db.run(
+      `INSERT INTO task_lists (id, projectId, name, description, status, startDate, deadline, position, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        projectId,
+        name,
+        description,
+        status,
+        startDate,
+        deadline,
+        position,
+        timestamp,
+        timestamp,
+      ]
+    );
+    db.run(`UPDATE projects SET updatedAt = ? WHERE id = ?`, [timestamp, projectId]);
+    recordListCreated(db, { id, projectId, name, status }, timestamp);
+  });
   return getListById(id);
 }
 
@@ -334,14 +361,19 @@ export function updateTaskList(id, input = {}) {
       : normalizeProjectDate(input.deadline, "List deadline");
   const updatedAt = nowIso();
 
-  run(
-    `UPDATE task_lists SET name = ?, description = ?, status = ?, startDate = ?, deadline = ?, updatedAt = ? WHERE id = ?`,
-    [name, description, status, startDate, deadline, updatedAt, id]
-  );
-  run(`UPDATE projects SET updatedAt = ? WHERE id = ?`, [
-    updatedAt,
-    existing.projectId,
-  ]);
+  withTransaction((db) => {
+    db.run(
+      `UPDATE task_lists SET name = ?, description = ?, status = ?, startDate = ?, deadline = ?, updatedAt = ? WHERE id = ?`,
+      [name, description, status, startDate, deadline, updatedAt, id]
+    );
+    db.run(`UPDATE projects SET updatedAt = ? WHERE id = ?`, [updatedAt, existing.projectId]);
+    recordListChanges(
+      db,
+      existing,
+      { ...existing, name, description, status, startDate, deadline },
+      updatedAt
+    );
+  });
   return getListById(id);
 }
 
@@ -359,10 +391,11 @@ export function deleteTaskList(id) {
     throw new Error("A project must keep at least one task list.");
   }
 
-  run("DELETE FROM task_lists WHERE id = ?", [id]);
-  run(`UPDATE projects SET updatedAt = ? WHERE id = ?`, [
-    nowIso(),
-    existing.projectId,
-  ]);
+  const deletedAt = nowIso();
+  withTransaction((db) => {
+    db.run("DELETE FROM task_lists WHERE id = ?", [id]);
+    db.run(`UPDATE projects SET updatedAt = ? WHERE id = ?`, [deletedAt, existing.projectId]);
+    recordListDeleted(db, existing, deletedAt);
+  });
   return { id };
 }

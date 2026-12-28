@@ -15,15 +15,21 @@ import {
 } from "../../../utils/dates";
 import { cn } from "../../../utils/cn";
 import { ExpandableText } from "./ExpandableText";
+import {
+  StatusBadge,
+  TASK_LIST_STATUS as statusDetails,
+  type StatusDetails,
+} from "./StatusBadge";
 import type { TaskListStatus } from "../types/todo";
 
 interface ScheduledCardProps {
   entityLabel: string;
   title: string;
   description: string;
-  descriptionLabel?: string;
-  /** When set, these titles replace the description, which moves behind an eye button. */
+  /** When set, these titles replace the description. */
   items?: { id: string; name: string }[];
+  badge?: StatusDetails;
+  onView?: () => void;
   progress: number;
   progressSummary: string;
   startDate: string | null;
@@ -49,36 +55,6 @@ const countdownToneClass = {
     "border-rose-300/80 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200",
 };
 
-const statusDetails: Record<
-  TaskListStatus,
-  { label: string; className: string; dotClassName: string }
-> = {
-  not_started: {
-    label: "Not Started",
-    className:
-      "border-[rgb(var(--border))] bg-black/[0.03] text-[rgb(var(--muted))] dark:bg-white/[0.04]",
-    dotClassName: "bg-[rgb(var(--muted))]",
-  },
-  running: {
-    label: "Running",
-    className:
-      "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200",
-    dotClassName: "bg-blue-500",
-  },
-  on_hold: {
-    label: "On Hold",
-    className:
-      "border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-900 dark:bg-orange-950/50 dark:text-orange-200",
-    dotClassName: "bg-orange-500",
-  },
-  completed: {
-    label: "Completed",
-    className:
-      "border-green-200 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950/50 dark:text-green-200",
-    dotClassName: "bg-green-500",
-  },
-};
-
 const taskListStatuses: TaskListStatus[] = [
   "not_started",
   "running",
@@ -102,8 +78,9 @@ export function ScheduledCard({
   entityLabel,
   title,
   description,
-  descriptionLabel,
   items,
+  badge,
+  onView,
   progress,
   progressSummary,
   startDate,
@@ -119,7 +96,6 @@ export function ScheduledCard({
   onDelete,
 }: ScheduledCardProps) {
   const [actionsOpen, setActionsOpen] = useState(false);
-  const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [statusSaving, setStatusSaving] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<TaskListStatus>(
@@ -144,22 +120,18 @@ export function ScheduledCard({
   const currentStatus = statusDetails[selectedStatus];
 
   useEffect(() => {
-    if (!actionsOpen && !descriptionOpen) {
+    if (!actionsOpen) {
       return;
     }
 
-    const close = () => {
-      setActionsOpen(false);
-      setDescriptionOpen(false);
-    };
     const closeOnOutsideClick = (event: PointerEvent) => {
       if (!actionsRef.current?.contains(event.target as Node)) {
-        close();
+        setActionsOpen(false);
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        close();
+        setActionsOpen(false);
       }
     };
 
@@ -169,7 +141,7 @@ export function ScheduledCard({
       document.removeEventListener("pointerdown", closeOnOutsideClick);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [actionsOpen, descriptionOpen]);
+  }, [actionsOpen]);
 
   useEffect(() => {
     setSelectedStatus(status ?? "not_started");
@@ -243,42 +215,26 @@ export function ScheduledCard({
           {title}
         </button>
         <div ref={actionsRef} className="relative -mr-2 -mt-2 flex shrink-0 items-center">
-          {items ? (
+          {onView ? (
             <button
               type="button"
               onClick={(event) => {
                 event.stopPropagation();
                 setActionsOpen(false);
-                setDescriptionOpen((open) => !open);
+                onView();
               }}
-              aria-label={`View ${entityLabel.toLowerCase()} description for ${title}`}
-              aria-expanded={descriptionOpen}
-              title={`View ${entityLabel.toLowerCase()} description`}
+              aria-label={`View ${entityLabel.toLowerCase()} details for ${title}`}
+              aria-haspopup="dialog"
+              title={`View ${entityLabel.toLowerCase()} details`}
               className="rounded-lg p-2 text-[rgb(var(--muted))] hover:bg-black/5 hover:text-[rgb(var(--text))] dark:hover:bg-white/10"
             >
               <Eye size={18} />
             </button>
           ) : null}
-          {descriptionOpen ? (
-            <div
-              role="dialog"
-              aria-label={`${entityLabel} description`}
-              onClick={(event) => event.stopPropagation()}
-              className="absolute right-0 top-full z-20 mt-1 w-64 cursor-default rounded-xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-3 shadow-xl"
-            >
-              <p className="text-xs font-medium text-[rgb(var(--muted))]">
-                {descriptionLabel ?? `${entityLabel} Description:`}
-              </p>
-              <p className="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-sm">
-                {description || "No description"}
-              </p>
-            </div>
-          ) : null}
           <button
             type="button"
             onClick={(event) => {
               event.stopPropagation();
-              setDescriptionOpen(false);
               setActionsOpen((open) => !open);
             }}
             aria-label={`${entityLabel} actions for ${title}`}
@@ -343,7 +299,7 @@ export function ScheduledCard({
         </ul>
       ) : description ? (
         <ExpandableText
-          text={descriptionLabel ? `${descriptionLabel} ${description}` : description}
+          text={description}
           className="mt-2"
         />
       ) : (
@@ -351,6 +307,7 @@ export function ScheduledCard({
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
+        {badge ? <StatusBadge status={badge} /> : null}
         {status !== undefined && onStatusChange ? (
           <div ref={statusRef} className="relative shrink-0">
             <button

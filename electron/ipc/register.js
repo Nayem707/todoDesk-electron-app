@@ -1,6 +1,7 @@
 import { ipcMain } from "electron";
 import * as todoRepository from "../database/todoRepository.js";
 import * as projectRepository from "../database/projectRepository.js";
+import { getProjectActivities } from "../database/projectActivityRepository.js";
 import * as settingsRepository from "../database/settingsRepository.js";
 import * as clipboardRepository from "../database/clipboardRepository.js";
 import * as markdownRepository from "../database/markdownRepository.js";
@@ -52,6 +53,7 @@ export function registerIpcHandlers(getMainWindow) {
   handle("projects:create", (input) => projectRepository.createProject(input));
   handle("projects:update", (id, input) => projectRepository.updateProject(id, input));
   handle("projects:delete", (id) => projectRepository.deleteProject(id));
+  handle("projects:getActivities", (id) => getProjectActivities(id));
 
   handle("taskLists:getByProject", (projectId) =>
     projectRepository.getListsByProject(projectId)

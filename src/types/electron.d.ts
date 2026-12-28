@@ -21,6 +21,7 @@ import type { AppSettings } from "../pages/settings/types/settings";
 import type {
   DashboardStats,
   Project,
+  ProjectActivity,
   ProjectInput,
   TaskList,
   TaskListInput,
@@ -73,6 +74,7 @@ export interface TodoAPI {
   createProject: (input: ProjectInput) => Promise<IpcResult<Project>>;
   updateProject: (id: string, input: Partial<ProjectInput>) => Promise<IpcResult<Project>>;
   deleteProject: (id: string) => Promise<IpcResult<{ id: string }>>;
+  getProjectActivities: (id: string) => Promise<IpcResult<ProjectActivity[]>>;
   getTaskLists: (projectId: string) => Promise<IpcResult<TaskList[]>>;
   getTaskList: (id: string) => Promise<IpcResult<TaskList>>;
   createTaskList: (

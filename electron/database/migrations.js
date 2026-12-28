@@ -635,6 +635,32 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 19,
+    name: "project-activities",
+    up(db) {
+      // taskListId has no foreign key so history outlives a deleted list.
+      db.run(`
+        CREATE TABLE IF NOT EXISTS project_activities (
+          id TEXT PRIMARY KEY,
+          projectId TEXT NOT NULL,
+          taskListId TEXT,
+          taskListName TEXT NOT NULL,
+          activityType TEXT NOT NULL
+            CHECK (activityType IN ('list_created', 'list_status_changed', 'list_updated', 'list_deleted')),
+          oldValue TEXT,
+          newValue TEXT,
+          description TEXT NOT NULL DEFAULT '',
+          createdAt TEXT NOT NULL,
+          FOREIGN KEY (projectId) REFERENCES projects(id) ON DELETE CASCADE
+        );
+      `);
+      db.run(`
+        CREATE INDEX IF NOT EXISTS idx_project_activities_project
+          ON project_activities(projectId, createdAt);
+      `);
+    },
+  },
 ];
 
 /**

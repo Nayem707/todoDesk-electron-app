@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("todoAPI", {
   createProject: (input) => invoke("projects:create", input),
   updateProject: (id, input) => invoke("projects:update", id, input),
   deleteProject: (id) => invoke("projects:delete", id),
+  getProjectActivities: (id) => invoke("projects:getActivities", id),
   getTaskLists: (projectId) => invoke("taskLists:getByProject", projectId),
   getTaskList: (id) => invoke("taskLists:getById", id),
   createTaskList: (projectId, input) => invoke("taskLists:create", projectId, input),

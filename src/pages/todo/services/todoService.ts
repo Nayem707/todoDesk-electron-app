@@ -15,6 +15,7 @@ export const todoService = {
   updateProject: (id: string, input: Partial<ProjectInput>) =>
     unwrap(api().updateProject(id, input)),
   deleteProject: (id: string) => unwrap(api().deleteProject(id)),
+  getProjectActivities: (id: string) => unwrap(api().getProjectActivities(id)),
 
   getTaskLists: (projectId: string) => unwrap(api().getTaskLists(projectId)),
   getTaskList: (id: string) => unwrap(api().getTaskList(id)),

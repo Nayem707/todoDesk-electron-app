@@ -247,7 +247,10 @@ export function TodoProvider({ children }: { children: ReactNode }) {
               ? {
                   ...project,
                   listCount: project.listCount + 1,
-                  lists: [...project.lists, { id: created.id, name: created.name }],
+                  lists: [
+                    ...project.lists,
+                    { id: created.id, name: created.name, status: created.status },
+                  ],
                 }
               : project
           )
@@ -278,7 +281,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
               ? {
                   ...project,
                   lists: project.lists.map((list) =>
-                    list.id === id ? { id, name: updated.name } : list
+                    list.id === id ? { id, name: updated.name, status: updated.status } : list
                   ),
                 }
               : project
