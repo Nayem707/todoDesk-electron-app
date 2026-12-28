@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Transition } from "motion/react";
 import { cn } from "../../utils/cn";
 
@@ -15,8 +16,26 @@ interface ModalProps {
   children: ReactNode;
 }
 
+let openModals = 0;
+
 export function Modal({ open, ...props }: ModalProps) {
-  return <AnimatePresence>{open ? <ModalContent key="modal" {...props} /> : null}</AnimatePresence>;
+  useEffect(() => {
+    const sidebar = document.getElementById("app-sidebar");
+    if (!open || !sidebar) {
+      return;
+    }
+    openModals += 1;
+    sidebar.inert = true;
+    return () => {
+      openModals -= 1;
+      sidebar.inert = openModals > 0;
+    };
+  }, [open]);
+
+  return createPortal(
+    <AnimatePresence>{open ? <ModalContent key="modal" {...props} /> : null}</AnimatePresence>,
+    document.body
+  );
 }
 
 function ModalContent({
@@ -35,7 +54,7 @@ function ModalContent({
     <div
       inert={!isPresent}
       className={cn(
-        "fixed inset-0 z-50 flex items-center justify-center p-4",
+        "fixed bottom-0 left-60 right-0 top-10 z-50 flex items-center justify-center p-4 text-[rgb(var(--text))]",
         !isPresent && "pointer-events-none"
       )}
     >

@@ -61,7 +61,7 @@ export function ListNameModal({
   };
 
   return (
-    <Modal open={open} labelledBy={inputId} className="max-h-[90vh] max-w-sm overflow-y-auto">
+    <Modal open={open} labelledBy={inputId} className="max-h-full max-w-sm overflow-y-auto">
       <h2 id={inputId} className="text-lg font-semibold">
         {title}
       </h2>

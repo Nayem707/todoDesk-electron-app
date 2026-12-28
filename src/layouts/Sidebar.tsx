@@ -40,7 +40,7 @@ export function Sidebar({ view, onViewChange }: SidebarProps) {
   };
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-[rgb(var(--border))] bg-[rgb(var(--sidebar))]">
+    <aside id="app-sidebar" className="flex w-60 shrink-0 flex-col border-r border-[rgb(var(--border))] bg-[rgb(var(--sidebar))]">
       <nav className="flex-1 space-y-0.5 px-3 pt-4">
         {NAV.map((item) => (
           <NavButton

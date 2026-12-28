@@ -98,7 +98,7 @@ export function ProjectModal({ open, project, onClose, onSubmit }: ProjectModalP
   };
 
   return (
-    <Modal open={open} labelledBy={nameId} className="todo-scroll max-h-[90vh] max-w-lg">
+    <Modal open={open} labelledBy={nameId} className="todo-scroll max-h-full max-w-lg">
       <h2 id={nameId} className="text-lg font-semibold">
         {project ? "Edit project" : "Create project"}
       </h2>
