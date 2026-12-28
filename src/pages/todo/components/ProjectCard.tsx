@@ -30,6 +30,7 @@ export function ProjectCard({
       title={project.name}
       description={project.description}
       descriptionLabel="Project Description:"
+      items={project.lists}
       progress={progress}
       progressSummary={progressSummary}
       startDate={project.startDate}

@@ -244,7 +244,11 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         setProjects((current) =>
           current.map((project) =>
             project.id === projectId
-              ? { ...project, listCount: project.listCount + 1 }
+              ? {
+                  ...project,
+                  listCount: project.listCount + 1,
+                  lists: [...project.lists, { id: created.id, name: created.name }],
+                }
               : project
           )
         );
@@ -268,6 +272,18 @@ export function TodoProvider({ children }: { children: ReactNode }) {
           listsRef.current = nextLists;
           return nextLists;
         });
+        setProjects((current) =>
+          current.map((project) =>
+            project.id === updated.projectId
+              ? {
+                  ...project,
+                  lists: project.lists.map((list) =>
+                    list.id === id ? { id, name: updated.name } : list
+                  ),
+                }
+              : project
+          )
+        );
         toast.success("Task list updated");
         return updated;
       } catch (error) {
@@ -300,6 +316,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
                 ? {
                     ...project,
                     listCount: Math.max(0, project.listCount - 1),
+                    lists: project.lists.filter((list) => list.id !== id),
                     taskCount: Math.max(0, project.taskCount - existing.taskCount),
                     completedCount: Math.max(
                       0,

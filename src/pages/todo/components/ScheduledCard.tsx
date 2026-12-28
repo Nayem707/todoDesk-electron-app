@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  Eye,
   MoreVertical,
   Pencil,
   Trash2,
@@ -21,6 +22,8 @@ interface ScheduledCardProps {
   title: string;
   description: string;
   descriptionLabel?: string;
+  /** When set, these titles replace the description, which moves behind an eye button. */
+  items?: { id: string; name: string }[];
   progress: number;
   progressSummary: string;
   startDate: string | null;
@@ -100,6 +103,7 @@ export function ScheduledCard({
   title,
   description,
   descriptionLabel,
+  items,
   progress,
   progressSummary,
   startDate,
@@ -115,6 +119,7 @@ export function ScheduledCard({
   onDelete,
 }: ScheduledCardProps) {
   const [actionsOpen, setActionsOpen] = useState(false);
+  const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [statusSaving, setStatusSaving] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<TaskListStatus>(
@@ -139,18 +144,22 @@ export function ScheduledCard({
   const currentStatus = statusDetails[selectedStatus];
 
   useEffect(() => {
-    if (!actionsOpen) {
+    if (!actionsOpen && !descriptionOpen) {
       return;
     }
 
+    const close = () => {
+      setActionsOpen(false);
+      setDescriptionOpen(false);
+    };
     const closeOnOutsideClick = (event: PointerEvent) => {
       if (!actionsRef.current?.contains(event.target as Node)) {
-        setActionsOpen(false);
+        close();
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setActionsOpen(false);
+        close();
       }
     };
 
@@ -160,7 +169,7 @@ export function ScheduledCard({
       document.removeEventListener("pointerdown", closeOnOutsideClick);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [actionsOpen]);
+  }, [actionsOpen, descriptionOpen]);
 
   useEffect(() => {
     setSelectedStatus(status ?? "not_started");
@@ -233,11 +242,43 @@ export function ScheduledCard({
         >
           {title}
         </button>
-        <div ref={actionsRef} className="relative -mr-2 -mt-2 shrink-0">
+        <div ref={actionsRef} className="relative -mr-2 -mt-2 flex shrink-0 items-center">
+          {items ? (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setActionsOpen(false);
+                setDescriptionOpen((open) => !open);
+              }}
+              aria-label={`View ${entityLabel.toLowerCase()} description for ${title}`}
+              aria-expanded={descriptionOpen}
+              title={`View ${entityLabel.toLowerCase()} description`}
+              className="rounded-lg p-2 text-[rgb(var(--muted))] hover:bg-black/5 hover:text-[rgb(var(--text))] dark:hover:bg-white/10"
+            >
+              <Eye size={18} />
+            </button>
+          ) : null}
+          {descriptionOpen ? (
+            <div
+              role="dialog"
+              aria-label={`${entityLabel} description`}
+              onClick={(event) => event.stopPropagation()}
+              className="absolute right-0 top-full z-20 mt-1 w-64 cursor-default rounded-xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-3 shadow-xl"
+            >
+              <p className="text-xs font-medium text-[rgb(var(--muted))]">
+                {descriptionLabel ?? `${entityLabel} Description:`}
+              </p>
+              <p className="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-sm">
+                {description || "No description"}
+              </p>
+            </div>
+          ) : null}
           <button
             type="button"
             onClick={(event) => {
               event.stopPropagation();
+              setDescriptionOpen(false);
               setActionsOpen((open) => !open);
             }}
             aria-label={`${entityLabel} actions for ${title}`}
@@ -288,7 +329,19 @@ export function ScheduledCard({
         </div>
       </header>
 
-      {description ? (
+      {items ? (
+        <ul
+          aria-label={`${entityLabel} lists`}
+          className="mt-2 max-h-32 space-y-1 overflow-y-auto text-sm text-[rgb(var(--muted))]"
+        >
+          {items.map((item) => (
+            <li key={item.id} className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[rgb(var(--muted))]" />
+              <span className="truncate">{item.name}</span>
+            </li>
+          ))}
+        </ul>
+      ) : description ? (
         <ExpandableText
           text={descriptionLabel ? `${descriptionLabel} ${description}` : description}
           className="mt-2"

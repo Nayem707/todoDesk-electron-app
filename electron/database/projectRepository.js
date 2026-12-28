@@ -81,7 +81,23 @@ function normalizeProjectDate(value, label) {
   return date.toISOString();
 }
 
-function mapProject(row, stats = null) {
+function listSummariesByProject(projectId) {
+  const rows = queryAll(
+    `SELECT id, projectId, name FROM task_lists
+     ${projectId ? "WHERE projectId = ?" : ""}
+     ORDER BY position ASC, createdAt ASC`,
+    projectId ? [projectId] : []
+  );
+  const grouped = new Map();
+  for (const row of rows) {
+    const items = grouped.get(row.projectId) ?? [];
+    items.push({ id: row.id, name: row.name });
+    grouped.set(row.projectId, items);
+  }
+  return grouped;
+}
+
+function mapProject(row, lists = []) {
   return {
     id: row.id,
     name: row.name,
@@ -90,9 +106,10 @@ function mapProject(row, stats = null) {
     deadline: row.deadline ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    listCount: stats?.listCount ?? Number(row.listCount ?? 0),
-    taskCount: stats?.taskCount ?? Number(row.taskCount ?? 0),
-    completedCount: stats?.completedCount ?? Number(row.completedCount ?? 0),
+    lists,
+    listCount: Number(row.listCount ?? 0),
+    taskCount: Number(row.taskCount ?? 0),
+    completedCount: Number(row.completedCount ?? 0),
   };
 }
 
@@ -134,12 +151,13 @@ const PROJECT_SELECT = `
 
 export function getAllProjects() {
   const rows = queryAll(`${PROJECT_SELECT} ORDER BY p.createdAt ASC`);
-  return rows.map((row) => mapProject(row));
+  const lists = listSummariesByProject();
+  return rows.map((row) => mapProject(row, lists.get(row.id)));
 }
 
 export function getProjectById(id) {
   const row = queryOne(`${PROJECT_SELECT} WHERE p.id = ?`, [id]);
-  return row ? mapProject(row) : null;
+  return row ? mapProject(row, listSummariesByProject(row.id).get(row.id)) : null;
 }
 
 export function createProject(input = {}) {

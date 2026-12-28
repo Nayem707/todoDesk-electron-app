@@ -32,6 +32,7 @@ export interface Project {
   deadline: string | null;
   createdAt: string;
   updatedAt: string;
+  lists: { id: string; name: string }[];
   listCount: number;
   taskCount: number;
   completedCount: number;
