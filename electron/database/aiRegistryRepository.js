@@ -216,8 +216,8 @@ export function recordUsage(entry) {
   transaction((db) => {
     db.run(
       `INSERT INTO ai_usage (id, purpose, provider_name, model_name, success, error_code, duration_ms,
-         input_tokens, output_tokens, cost_usd, fallback_from, fallback_reason, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         input_tokens, output_tokens, cost_usd, fallback_from, fallback_reason, conversation_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         crypto.randomUUID(),
         entry.purpose,
@@ -231,6 +231,7 @@ export function recordUsage(entry) {
         entry.costUsd ?? null,
         entry.fallbackFrom ?? null,
         entry.fallbackReason ?? null,
+        entry.conversationId ?? null,
         now(),
       ]
     );
@@ -253,6 +254,10 @@ export function getUsage() {
     FROM ai_usage GROUP BY provider_name, model_name ORDER BY total DESC`);
   const fallbacks = queryAll(
     `SELECT * FROM ai_usage WHERE fallback_from IS NOT NULL ORDER BY created_at DESC LIMIT 20`
+  );
+  const events = queryAll(
+    `SELECT created_at, provider_name, model_name, success, duration_ms, input_tokens, output_tokens, cost_usd
+     FROM ai_usage ORDER BY created_at ASC`
   );
   return {
     total: totals.total,
@@ -283,7 +288,57 @@ export function getUsage() {
       success: Boolean(row.success),
       createdAt: row.created_at,
     })),
+    events: events.map((row) => ({
+      createdAt: row.created_at,
+      providerName: row.provider_name,
+      modelName: row.model_name,
+      success: Boolean(row.success),
+      durationMs: row.duration_ms,
+      inputTokens: row.input_tokens,
+      outputTokens: row.output_tokens,
+      costUsd: row.cost_usd,
+    })),
   };
 }
 
 export const clearUsage = () => write("DELETE FROM ai_usage", []);
+
+const CHAT_PURPOSES = ["assistant", "coding", "summarization", "translation", "vision"];
+
+/** Links older chat usage that was recorded before requests stored a conversation id. */
+export function claimConversationUsage(conversationId, start, end, blockedWindows) {
+  const rows = queryAll(
+    `SELECT id, created_at FROM ai_usage
+     WHERE conversation_id IS NULL
+       AND purpose IN (${CHAT_PURPOSES.map(() => "?").join(", ")})
+       AND created_at >= ? AND created_at <= ?`,
+    [...CHAT_PURPOSES, start, end]
+  );
+  for (const row of rows) {
+    const taken = blockedWindows.some(([from, to]) => row.created_at >= from && row.created_at <= to);
+    if (!taken) {
+      write("UPDATE ai_usage SET conversation_id = ? WHERE id = ? AND conversation_id IS NULL", [conversationId, row.id]);
+    }
+  }
+}
+
+export function listConversationUsage(conversationId) {
+  return queryAll(
+    `SELECT * FROM ai_usage WHERE conversation_id = ? ORDER BY created_at ASC, id ASC`,
+    [conversationId]
+  ).map((row) => ({
+    id: row.id,
+    purpose: row.purpose,
+    providerName: row.provider_name,
+    modelName: row.model_name,
+    success: Boolean(row.success),
+    errorCode: row.error_code,
+    durationMs: row.duration_ms,
+    inputTokens: row.input_tokens,
+    outputTokens: row.output_tokens,
+    createdAt: row.created_at,
+  }));
+}
+
+export const deleteConversationUsage = (conversationId) =>
+  write("DELETE FROM ai_usage WHERE conversation_id = ?", [conversationId]);

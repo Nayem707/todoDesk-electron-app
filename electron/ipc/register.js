@@ -160,6 +160,8 @@ export function registerIpcHandlers(getMainWindow) {
   handle("ai:getConversations", () => aiService.listConversations());
   handle("ai:createConversation", () => aiService.createConversation());
   handle("ai:getConversation", (id) => aiService.getConversation(id));
+  handle("ai:getSessionStats", (id, purpose) => aiService.getSessionStats(id, purpose));
+  handle("ai:recordActivity", (id, entry) => aiService.recordClientActivity(id, entry));
   handle("ai:deleteConversation", (id) => aiService.deleteConversation(id));
   handle("ai:getDraft", () => aiService.getChatDraft());
   handle("ai:saveDraft", (content) => aiService.saveChatDraft(content));

@@ -62,6 +62,7 @@ async function execute(target, purpose, task, prefs, fallback) {
       modelName: model.displayName,
       fallbackFrom: fallback?.from,
       fallbackReason: fallback?.reason,
+      conversationId: typeof task.conversationId === "string" ? task.conversationId : null,
     };
     try {
       const result = await adapterFor(provider).generate(providerContext(provider, model), {
@@ -119,6 +120,7 @@ async function execute(target, purpose, task, prefs, fallback) {
         throw failure;
       }
       console.warn(`[ai] retrying ${label(target)} after ${failure.code}`);
+      task.onStatus?.(`${failure.message} Retrying…`);
       onChunk?.("", "");
       await delay(failure.code === "RATE_LIMITED" ? 1500 * (attempt + 1) : 400 * (attempt + 1), task.signal);
     }
@@ -144,6 +146,7 @@ export async function runTask(purposeId, task) {
       }
       const from = primary ? label(primary) : (repo.getModel(assignment.primaryModelId)?.displayName ?? "Primary model");
       console.warn(`[ai] ${purpose.id}: falling back from ${from} after ${failure.code}`);
+      task.onStatus?.(`${failure.message} Trying the fallback model…`);
       if (prefs.streaming) {
         task.onChunk?.("", "");
       }

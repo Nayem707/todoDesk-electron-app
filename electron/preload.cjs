@@ -66,6 +66,8 @@ contextBridge.exposeInMainWorld("aiAPI", {
   getConversations: () => invoke("ai:getConversations"),
   createConversation: () => invoke("ai:createConversation"),
   getConversation: (id) => invoke("ai:getConversation", id),
+  getSessionStats: (id, purpose) => invoke("ai:getSessionStats", id, purpose),
+  recordActivity: (id, entry) => invoke("ai:recordActivity", id, entry),
   deleteConversation: (id) => invoke("ai:deleteConversation", id),
   getDraft: () => invoke("ai:getDraft"),
   saveDraft: (content) => invoke("ai:saveDraft", content),

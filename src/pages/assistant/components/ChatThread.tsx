@@ -12,6 +12,7 @@ export const ChatThread = memo(function ChatThread({
   empty,
   messages,
   streamText,
+  streamNotice,
   sending,
   analyzingImage,
   status,
@@ -21,6 +22,7 @@ export const ChatThread = memo(function ChatThread({
   empty: boolean;
   messages: AiMessage[];
   streamText: string | null;
+  streamNotice: string;
   sending: boolean;
   analyzingImage: boolean;
   status: AiStatus | null;
@@ -52,7 +54,9 @@ export const ChatThread = memo(function ChatThread({
             <MessageBubble key={messageKey(message)} message={message} />
           ))}
           {streamText ? <StreamingBubble content={streamText} /> : null}
-          {sending && !streamText ? <TypingIndicator label={analyzingImage ? "Analyzing image…" : undefined} /> : null}
+          {sending && !streamText ? (
+            <TypingIndicator label={streamNotice || (analyzingImage ? "Analyzing image…" : undefined)} />
+          ) : null}
         </div>
       )}
     </div>

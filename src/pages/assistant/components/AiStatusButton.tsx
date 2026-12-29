@@ -1,3 +1,4 @@
+import { AlertTriangle, LoaderCircle, Sparkles, WifiOff } from "lucide-react";
 import { cn } from "../../../utils/cn";
 import type { AiNavState } from "../utils/assistantUi";
 
@@ -44,11 +45,13 @@ export function AiStatusButton({
       )}
     >
       {state === "active" ? (
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+        <Sparkles size={13} aria-hidden="true" />
       ) : state === "missing" ? (
-        <span aria-hidden="true">⚠</span>
+        <AlertTriangle size={13} aria-hidden="true" />
+      ) : state === "checking" ? (
+        <LoaderCircle size={13} className="animate-spin" aria-hidden="true" />
       ) : (
-        <span className="h-1.5 w-1.5 rounded-full border border-current opacity-70" aria-hidden="true" />
+        <WifiOff size={13} aria-hidden="true" />
       )}
       <span className="max-w-[10rem] truncate whitespace-nowrap">{label}</span>
     </button>

@@ -1,19 +1,43 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 import { AssistantHeader } from "./components/AssistantHeader";
 import { ChatThread } from "./components/ChatThread";
 import { Composer } from "./components/Composer";
 import { ConversationList } from "./components/ConversationList";
+import { SessionPanel } from "./components/SessionPanel";
 import { useAssistantChat } from "./hooks/useAssistantChat";
+import { useSessionStats } from "./hooks/useSessionStats";
 
 export function AssistantPage() {
   const chat = useAssistantChat();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sessionOpen, setSessionOpen] = useState(false);
+  const session = useSessionStats(
+    chat.activeId,
+    chat.mode,
+    `${chat.messages.length}:${chat.sending ? 1 : 0}:${chat.selectedModelId}:${chat.mode}`,
+    sessionOpen,
+  );
   const toggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
+  const openSession = useCallback(() => setSessionOpen(true), []);
+  const closeSession = useCallback(() => setSessionOpen(false), []);
   const refreshModel = useCallback(() => {
     void chat.refreshStatus(true);
   }, [chat.refreshStatus]);
   const clearImage = useCallback(() => chat.setPendingImage(null), [chat.setPendingImage]);
+
+  useEffect(() => {
+    if (chat.streamNotice) {
+      toast.error(chat.streamNotice);
+    }
+  }, [chat.streamNotice]);
+
+  useEffect(() => {
+    if (chat.error) {
+      toast.error(chat.error);
+    }
+  }, [chat.error]);
 
   return (
     <div className="flex h-[calc(100vh-40px)] min-h-0 overflow-hidden bg-[rgb(var(--bg))]">
@@ -33,8 +57,10 @@ export function AssistantPage() {
           title={chat.activeConversation?.title ?? "Assistant"}
           sending={chat.sending}
           analyzingImage={chat.analyzingImage}
+          streamNotice={chat.streamNotice}
           sidebarOpen={sidebarOpen}
           onToggleSidebar={toggleSidebar}
+          onOpenSession={openSession}
           onNewChat={chat.startNewChat}
         />
 
@@ -64,6 +90,7 @@ export function AssistantPage() {
           empty={chat.showEmpty}
           messages={chat.messages}
           streamText={chat.streamText}
+          streamNotice={chat.streamNotice}
           sending={chat.sending}
           analyzingImage={chat.analyzingImage}
           status={chat.status}
@@ -94,6 +121,14 @@ export function AssistantPage() {
           onDragOver={chat.setDragOver}
         />
       </section>
+      <SessionPanel
+        open={sessionOpen}
+        stats={session.stats}
+        loading={session.loading}
+        error={session.error}
+        sending={chat.sending}
+        onClose={closeSession}
+      />
     </div>
   );
 }

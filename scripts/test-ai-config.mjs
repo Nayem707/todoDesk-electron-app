@@ -10,6 +10,7 @@ import { createRequire, registerHooks } from "node:module";
 import { runMigrations } from "../electron/database/migrations.js";
 import { ipcFailure } from "../electron/ipc/ipcError.js";
 import { detectProvider } from "../src/pages/settings/ai/detectProvider.ts";
+import { filterUsage, summarizeUsage, usageBuckets } from "../src/pages/settings/ai/usageStats.ts";
 
 const require = createRequire(import.meta.url);
 const SQL = await require("sql.js/dist/sql-asm.js")();
@@ -261,6 +262,16 @@ try {
   assert.equal(primary.model, "gpt-test");
   assert.equal(primary.fallbackUsed, false);
   assert.ok(Math.abs(config.getUsage().costUsd - 0.003) < 1e-9);
+  assert.equal(config.getUsage().events.length, 1);
+  assert.equal(config.getUsage().events[0].modelName, "gpt-test");
+  const sample = [
+    { createdAt: "2026-12-29T08:00:00.000Z", providerName: "Cloud", modelName: "gpt-test", success: true, durationMs: 10, inputTokens: 40, outputTokens: 10, costUsd: null },
+    { createdAt: "2026-12-20T08:00:00.000Z", providerName: "Cloud", modelName: "other", success: true, durationMs: 10, inputTokens: 5, outputTokens: 1, costUsd: null },
+  ];
+  const recent = filterUsage(sample, "7d", "all", new Date("2026-12-29T12:00:00"));
+  assert.equal(recent.length, 1);
+  assert.equal(summarizeUsage(recent).models[0].peakInput, 40);
+  assert.equal(usageBuckets(recent, "7d", new Date("2026-12-29T12:00:00")).at(-1).tokens, 50);
   ok("8. run on the primary model");
 
   // 9. Fallback
@@ -281,6 +292,17 @@ try {
   assert.equal(await code(() => router.runTask("assistant", task)), "INVALID_REQUEST");
   state.cloudStatus = 504;
   assert.equal((await router.runTask("assistant", task)).fallbackUsed, true);
+  state.cloudStatus = 200;
+  config.savePreferences({ retryAttempts: 1, autoFallback: false });
+  state.cloudStatus = 503;
+  const notices = [];
+  assert.equal(
+    await code(() => router.runTask("assistant", { ...task, onStatus: (notice) => notices.push(notice) })),
+    "PROVIDER_UNAVAILABLE"
+  );
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /Retrying/);
+  config.savePreferences({ retryAttempts: 0, autoFallback: true });
   state.cloudStatus = 200;
   ok("9. fall back only for eligible failures");
 
@@ -326,6 +348,31 @@ try {
   assert.equal(chat.assistantMessage.content, "reply from gpt-test");
   assert.ok(events.includes("chunk"));
   assert.match(calls.at(-1).body.messages[0].content, /Translate/);
+  const session = assistant.getSessionStats(chat.conversation.id, "translation");
+  assert.equal(session.totals.requests, 1);
+  assert.equal(session.models.length, 1);
+  assert.equal(session.models[0].inputTokens, 1000);
+  assert.equal(session.models[0].outputTokens, 1000);
+  assert.equal(session.requests[0].inputTokens, 1000);
+  assert.equal(session.requests[0].outputTokens, 1000);
+  assert.ok(session.context.estimatedTokens > 0);
+  assert.equal(session.messages.user, 1);
+  assert.ok(session.activities.some((item) => item.activityType === "message_sent"));
+  assert.ok(session.activities.some((item) => item.activityType === "reply_received"));
+  const replyActivity = session.activities.find((item) => item.activityType === "reply_received");
+  assert.equal(replyActivity.inputTokens, 1000);
+  assert.equal(replyActivity.outputTokens, 1000);
+  assert.equal(replyActivity.tokenCount, 2000);
+  assistant.recordClientActivity(chat.conversation.id, {
+    activityType: "model_changed",
+    oldValue: "Gemini 3.5 Flash Lite",
+    newValue: "Gemini 3.8 Flash",
+  });
+  assert.equal(assistant.getSessionStats(chat.conversation.id, "translation").activities[0].activityType, "model_changed");
+  repo.recordUsage({ purpose: "assistant", providerName: "Router", modelName: "gpt-test", success: true, durationMs: 12, inputTokens: 8, outputTokens: 3 });
+  const claimed = assistant.getSessionStats(chat.conversation.id, "translation");
+  assert.equal(claimed.totals.requests, 2);
+  assert.equal(claimed.totals.inputTokens, 1008);
   config.savePreferences({ persistConversations: false, streaming: false });
   const temp = await assistant.sendMessage(null, "Temp");
   assert.equal(calls.at(-1).body.stream, false);
@@ -382,7 +429,7 @@ try {
   // Legacy migration
   const db = globalThis.__db;
   db.run(`DROP TABLE ai_purpose_assignments; DROP TABLE ai_models; DROP TABLE ai_providers; DROP TABLE ai_preferences; DROP TABLE ai_usage;
-    ALTER TABLE ai_conversations DROP COLUMN temporary; DELETE FROM schema_migrations WHERE version = 22;
+    ALTER TABLE ai_conversations DROP COLUMN temporary; DELETE FROM schema_migrations WHERE version IN (22, 23);
     UPDATE ai_configuration SET base_url = 'http://localhost:11434', model = 'llama3.2:latest';`);
   runMigrations(db);
   const migrated = repo.getModel(repo.getAssignment("quiz").primaryModelId);

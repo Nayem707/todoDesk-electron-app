@@ -4,6 +4,8 @@ import type {
   AiImagePayload,
   AiMode,
   AiSendResult,
+  AiSessionActivity,
+  AiSessionStats,
   AiStatus,
   AiStreamEvent,
 } from "../types/ai";
@@ -22,6 +24,11 @@ export const aiService = {
   getConversations: () => unwrap(api().getConversations()),
   createConversation: () => unwrap(api().createConversation()),
   getConversation: (id: string) => unwrap(api().getConversation(id)),
+  getSessionStats: (id: string, purpose?: AiMode) => unwrap(api().getSessionStats(id, purpose)),
+  recordActivity: (
+    id: string,
+    entry: { activityType: "model_changed" | "mode_changed"; oldValue?: string; newValue: string }
+  ) => unwrap(api().recordActivity(id, entry)),
   deleteConversation: (id: string) => unwrap(api().deleteConversation(id)),
   getDraft: () => unwrap(api().getDraft()),
   saveDraft: (content: string) => unwrap(api().saveDraft(content)),
@@ -41,6 +48,8 @@ export type {
   AiConversationBundle,
   AiImagePayload,
   AiSendResult,
+  AiSessionActivity,
+  AiSessionStats,
   AiStatus,
   AiStreamEvent,
 };

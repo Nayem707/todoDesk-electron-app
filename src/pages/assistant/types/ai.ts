@@ -53,7 +53,81 @@ export interface AiConversationBundle {
   messages: AiMessage[];
 }
 
-export type AiStreamPhase = "ready" | "chunk" | "done" | "error";
+export interface AiSessionRequest {
+  id: string;
+  purpose: string;
+  providerName: string;
+  modelName: string;
+  success: boolean;
+  errorCode: string | null;
+  durationMs: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  createdAt: string;
+}
+
+export type AiActivityType =
+  | "chat_created"
+  | "message_sent"
+  | "image_sent"
+  | "reply_received"
+  | "request_failed"
+  | "retry"
+  | "model_changed"
+  | "mode_changed";
+
+export interface AiSessionActivity {
+  id: string;
+  conversationId: string;
+  activityType: AiActivityType;
+  oldValue: string | null;
+  newValue: string | null;
+  description: string;
+  createdAt: string;
+  tokenCount?: number | null;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+}
+
+export interface AiSessionStats {
+  conversationId: string;
+  model: string;
+  contextWindow: number | null;
+  context: {
+    estimatedTokens: number;
+    instructionTokens: number;
+    conversationTokens: number;
+    messageCount: number;
+    omittedMessages: number;
+  };
+  messages: {
+    total: number;
+    user: number;
+    assistant: number;
+  };
+  totals: {
+    requests: number;
+    succeeded: number;
+    failed: number;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    tokenRequests: number;
+    averageMs: number | null;
+  };
+  lastRequest: AiSessionRequest | null;
+  requests: AiSessionRequest[];
+  models: {
+    modelName: string;
+    requests: number;
+    succeeded: number;
+    failed: number;
+    inputTokens: number | null;
+    outputTokens: number | null;
+  }[];
+  activities: AiSessionActivity[];
+}
+
+export type AiStreamPhase = "ready" | "chunk" | "status" | "done" | "error";
 
 export interface AiStreamEvent {
   requestId: string;
@@ -66,5 +140,6 @@ export interface AiStreamEvent {
   delta?: string;
   content?: string;
   error?: string;
+  notice?: string;
   analyzing?: boolean;
 }

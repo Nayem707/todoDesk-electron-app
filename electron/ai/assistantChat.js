@@ -17,6 +17,26 @@ const MODE_PROMPTS = {
 
 export const chatPurpose = (purpose) => (Object.hasOwn(MODE_PROMPTS, purpose) ? purpose : "assistant");
 
+/** Messages and instructions that a chat request would send for this history. */
+export function chatContext(messages, purpose) {
+  const mode = chatPurpose(purpose);
+  const history = Array.isArray(messages) ? messages : [];
+  const included = [];
+  for (const message of history.slice(-MAX_MESSAGES)) {
+    const role = message?.role;
+    const content = typeof message?.content === "string" ? message.content.trim() : "";
+    if ((role === "user" || role === "assistant") && content) {
+      included.push({ role, content: content.slice(0, MAX_CONTENT_LENGTH) });
+    }
+  }
+  return {
+    purpose: mode,
+    system: MODE_PROMPTS[mode],
+    messages: included,
+    omittedMessages: Math.max(0, history.length - Math.min(history.length, MAX_MESSAGES)),
+  };
+}
+
 async function status(purpose, fresh) {
   const result = await purposeStatus(purpose, { fresh });
   return {
@@ -65,12 +85,12 @@ function normalizeMessages(messages, purpose) {
   return [{ role: "system", content: MODE_PROMPTS[purpose] }, ...normalized];
 }
 
-export async function streamChatWithAi(messages, { onChunk, purpose } = {}) {
+export async function streamChatWithAi(messages, { onChunk, onStatus, purpose, conversationId } = {}) {
   const mode = chatPurpose(purpose);
-  return runTask(mode, { messages: normalizeMessages(messages, mode), onChunk });
+  return runTask(mode, { messages: normalizeMessages(messages, mode), onChunk, onStatus, conversationId });
 }
 
-export async function analyzeImageWithVision({ prompt, base64Image, mimeType }) {
+export async function analyzeImageWithVision({ prompt, base64Image, mimeType, conversationId, onStatus }) {
   const text = typeof prompt === "string" ? prompt.trim() : "";
   if (!text) {
     throw new Error("Enter a prompt for the image analysis.");
@@ -80,5 +100,7 @@ export async function analyzeImageWithVision({ prompt, base64Image, mimeType }) 
   }
   return runTask("vision", {
     messages: [{ role: "user", content: text, images: [{ mimeType, data: base64Image }] }],
+    conversationId,
+    onStatus,
   });
 }

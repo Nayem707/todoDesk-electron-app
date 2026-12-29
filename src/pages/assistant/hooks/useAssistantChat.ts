@@ -25,6 +25,7 @@ export function useAssistantChat() {
   const [draft, setDraft] = useState(() => cachedDraft ?? "");
   const [sending, setSending] = useState(false);
   const [streamText, setStreamText] = useState<string | null>(null);
+  const [streamNotice, setStreamNotice] = useState("");
   const [loadingList, setLoadingList] = useState(true);
   const [loadingChat, setLoadingChat] = useState(false);
   const [status, setStatus] = useState<AiStatus | null>(null);
@@ -32,7 +33,8 @@ export function useAssistantChat() {
   const [mode, setMode] = useState<AiMode>("assistant");
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState("");
-  const [generationFailed, setGenerationFailed] = useState(false);
+  const [generationFailed, setGenerationFailedState] = useState(false);
+  const generationFailedRef = useRef(false);
   const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
   const [analyzingImage, setAnalyzingImage] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -49,6 +51,11 @@ export function useAssistantChat() {
   const draftHydratedRef = useRef(cachedDraft !== null);
   const pendingStreamRef = useRef<string | null>(null);
   const streamFrameRef = useRef<number | null>(null);
+
+  const setGenerationFailed = (failed: boolean) => {
+    generationFailedRef.current = failed;
+    setGenerationFailedState(failed);
+  };
 
   const cancelStreamFrame = () => {
     if (streamFrameRef.current !== null) {
@@ -146,7 +153,7 @@ export function useAssistantChat() {
       }
       setStatus((current) => (sameStatus(current, chatStatus) ? current : chatStatus));
       setVisionStatus((current) => (sameStatus(current, vision) ? current : vision));
-      if (chatStatus.available && chatStatus.modelReady) {
+      if (chatStatus.available && chatStatus.modelReady && !generationFailedRef.current) {
         setError("");
       }
     } catch (loadError) {
@@ -163,16 +170,21 @@ export function useAssistantChat() {
       return;
     }
     const purposeId = pendingImage || analyzingImage ? "vision" : modeRef.current;
+    const previous = modelOptions.find((item) => item.id === selectedModelId)?.label ?? "";
+    const next = modelOptions.find((item) => item.id === id)?.label ?? "";
     setSelectedModelId(id);
     try {
       await aiConfigService.saveAssignment(purposeId, { primaryModelId: id, enabled: true });
+      if (activeId && next && previous !== next) {
+        await aiService.recordActivity(activeId, { activityType: "model_changed", oldValue: previous, newValue: next });
+      }
       await refreshStatus(true);
       await loadModels();
     } catch (saveError) {
       setError(getErrorMessage(saveError, "Could not change the model."));
       await loadModels();
     }
-  }, [analyzingImage, loadModels, pendingImage, refreshStatus, sending]);
+  }, [activeId, analyzingImage, loadModels, modelOptions, pendingImage, refreshStatus, selectedModelId, sending]);
 
   useEffect(() => {
     void loadModels();
@@ -203,12 +215,20 @@ export function useAssistantChat() {
       }
       cancelStreamFrame();
       setStreamText("");
+      setStreamNotice("");
       return;
     }
     if (streamRequestIdRef.current && event.requestId !== streamRequestIdRef.current) {
       return;
     }
+    if (event.phase === "status") {
+      setStreamNotice(event.notice || "Retrying…");
+      return;
+    }
     if (event.phase === "chunk") {
+      if (event.content) {
+        setStreamNotice("");
+      }
       const perf = streamPerfRef.current;
       if (perf && perf.requestId === event.requestId) {
         perf.chunkCount += 1;
@@ -242,6 +262,7 @@ export function useAssistantChat() {
         setMessages(event.messages);
       }
       setStreamText(null);
+      setStreamNotice("");
       setAnalyzingImage(false);
       return;
     }
@@ -251,6 +272,7 @@ export function useAssistantChat() {
         setMessages(event.messages);
       }
       setStreamText(null);
+      setStreamNotice("");
       setAnalyzingImage(false);
       setGenerationFailed(true);
       setError(event.error || "The AI request failed. Try again.");
@@ -268,6 +290,7 @@ export function useAssistantChat() {
     }
     cancelStreamFrame();
     setStreamText(null);
+    setStreamNotice("");
     setAnalyzingImage(false);
     if (result.failed) {
       setGenerationFailed(true);
@@ -400,7 +423,7 @@ export function useAssistantChat() {
     if (list) {
       list.scrollTop = list.scrollHeight;
     }
-  }, [messages, sending, streamText]);
+  }, [messages, sending, streamText, streamNotice]);
 
   useEffect(() => {
     resizeDraft(inputRef.current);
@@ -453,6 +476,7 @@ export function useAssistantChat() {
     setError("");
     setGenerationFailed(false);
     setStreamText("");
+    setStreamNotice("");
     const stopListening = aiService.onStream(handleStreamEvent);
     try {
       const result = await action();
@@ -462,6 +486,7 @@ export function useAssistantChat() {
     } catch (runError) {
       cancelStreamFrame();
       setStreamText(null);
+      setStreamNotice("");
       setGenerationFailed(true);
       setError(getErrorMessage(runError, "The AI request failed. Try again."));
       void refreshStatus();
@@ -479,6 +504,7 @@ export function useAssistantChat() {
       stopListening();
       streamRequestIdRef.current = null;
       setSending(false);
+      setStreamNotice("");
       setAnalyzingImage(false);
       inputRef.current?.focus();
     }
@@ -530,11 +556,17 @@ export function useAssistantChat() {
   }, [activeId, mode, sending]);
 
   const changeMode = useCallback((next: AiMode) => {
+    const previous = modeRef.current;
     modeRef.current = next;
     setMode(next);
+    if (activeId && previous !== next) {
+      void aiService.recordActivity(activeId, { activityType: "mode_changed", oldValue: previous, newValue: next }).catch((recordError) => {
+        console.error("[ai] mode activity failed", recordError);
+      });
+    }
     void refreshStatus();
     void loadModels();
-  }, [loadModels, refreshStatus]);
+  }, [activeId, loadModels, refreshStatus]);
 
   const activeConversation = conversations.find((item) => item.id === activeId) ?? null;
   const usingVision = Boolean(pendingImage || analyzingImage);
@@ -547,6 +579,7 @@ export function useAssistantChat() {
     draft,
     sending,
     streamText,
+    streamNotice,
     loadingList,
     loadingChat,
     status,

@@ -5,6 +5,8 @@ import type {
   AiMessage,
   AiMode,
   AiSendResult,
+  AiSessionActivity,
+  AiSessionStats,
   AiStatus,
   AiStreamEvent,
 } from "../pages/assistant/types/ai";
@@ -137,6 +139,11 @@ export interface AiAPI {
   getConversations: () => Promise<IpcResult<AiConversation[]>>;
   createConversation: () => Promise<IpcResult<AiConversation>>;
   getConversation: (id: string) => Promise<IpcResult<AiConversationBundle>>;
+  getSessionStats: (id: string, purpose?: AiMode) => Promise<IpcResult<AiSessionStats>>;
+  recordActivity: (
+    id: string,
+    entry: { activityType: "model_changed" | "mode_changed"; oldValue?: string; newValue: string }
+  ) => Promise<IpcResult<AiSessionActivity | null>>;
   deleteConversation: (id: string) => Promise<IpcResult<{ id: string }>>;
   getDraft: () => Promise<IpcResult<string>>;
   saveDraft: (content: string) => Promise<IpcResult<string>>;

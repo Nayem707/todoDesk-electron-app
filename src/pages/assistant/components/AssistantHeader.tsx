@@ -1,19 +1,23 @@
 import { memo } from "react";
-import { PanelLeft, Plus } from "lucide-react";
+import { Eye, PanelLeft, Plus } from "lucide-react";
 
 export const AssistantHeader = memo(function AssistantHeader({
   title,
   sending,
   analyzingImage,
+  streamNotice,
   sidebarOpen,
   onToggleSidebar,
+  onOpenSession,
   onNewChat,
 }: {
   title: string;
   sending: boolean;
   analyzingImage: boolean;
+  streamNotice: string;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
+  onOpenSession: () => void;
   onNewChat: () => void;
 }) {
   return (
@@ -30,7 +34,9 @@ export const AssistantHeader = memo(function AssistantHeader({
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-sm font-medium">{title}</h1>
         {sending && (
-          <p className="truncate text-xs text-[rgb(var(--muted))]">{analyzingImage ? "Analyzing image…" : "Generating…"}</p>
+          <p className="truncate text-xs text-[rgb(var(--muted))]">
+            {streamNotice || (analyzingImage ? "Analyzing image…" : "Generating…")}
+          </p>
         )}
       </div>
       {!sidebarOpen && (
@@ -44,6 +50,16 @@ export const AssistantHeader = memo(function AssistantHeader({
           New chat
         </button>
       )}
+      <button
+        type="button"
+        onClick={onOpenSession}
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[rgb(var(--muted))] hover:bg-black/5 hover:text-[rgb(var(--text))] dark:hover:bg-white/10"
+        aria-label="View session activity"
+        aria-haspopup="dialog"
+        title="View session activity"
+      >
+        <Eye size={16} />
+      </button>
     </header>
   );
 });

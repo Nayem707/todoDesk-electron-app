@@ -170,6 +170,16 @@ export interface AiUsage {
     success: boolean;
     createdAt: string;
   }[];
+  events: {
+    createdAt: string;
+    providerName: string;
+    modelName: string;
+    success: boolean;
+    durationMs: number;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    costUsd: number | null;
+  }[];
 }
 
 export interface AiConfigAPI {

@@ -820,6 +820,42 @@ const MIGRATIONS = [
       db.run(`INSERT INTO ai_preferences (id, updated_at) VALUES (1, ?)`, [now]);
     },
   },
+  {
+    version: 23,
+    name: "ai-usage-conversation",
+    up(db) {
+      const columns = db.exec("PRAGMA table_info(ai_usage)")[0]?.values ?? [];
+      if (!columns.some((column) => column[1] === "conversation_id")) {
+        db.run(`ALTER TABLE ai_usage ADD COLUMN conversation_id TEXT;`);
+      }
+      db.run(`CREATE INDEX IF NOT EXISTS idx_ai_usage_conversation ON ai_usage(conversation_id);`);
+    },
+  },
+  {
+    version: 24,
+    name: "ai-chat-activities",
+    up(db) {
+      db.run(`
+        CREATE TABLE IF NOT EXISTS ai_activities (
+          id TEXT PRIMARY KEY,
+          conversation_id TEXT NOT NULL,
+          activity_type TEXT NOT NULL
+            CHECK (activity_type IN (
+              'chat_created', 'message_sent', 'image_sent', 'reply_received',
+              'request_failed', 'retry', 'model_changed', 'mode_changed'
+            )),
+          old_value TEXT,
+          new_value TEXT,
+          description TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL
+        );
+      `);
+      db.run(`
+        CREATE INDEX IF NOT EXISTS idx_ai_activities_conversation
+          ON ai_activities(conversation_id, created_at);
+      `);
+    },
+  },
 ];
 
 /**

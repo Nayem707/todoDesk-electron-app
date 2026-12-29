@@ -18,7 +18,7 @@ export function SettingsPage() {
   const [tab, setTab] = useState<SettingsTab>("general");
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 p-6">
+    <div className={`mx-auto space-y-5 p-6 ${tab === "usage" ? "max-w-5xl" : "max-w-4xl"}`}>
       <div>
         <h1 className="text-2xl font-semibold">Settings</h1>
         <p className="mt-1 text-sm text-[rgb(var(--muted))]">

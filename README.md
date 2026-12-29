@@ -274,6 +274,7 @@ Then open Assistant:
 - Delete removes the conversation and its messages
 - If the model fails after the user message is saved, the message stays and **Retry** regenerates the reply
 - A mode selector appears once Coding & Reasoning, Summarization, or Translation is assigned a model
+- The eye button opens a right-side panel with this chat’s model usage, session summary, and activity, including model switches
 
 If the provider is stopped, or the model is missing, the page shows a short error instead of a stack trace.
 
@@ -317,7 +318,7 @@ Click **Quiz** in the sidebar to generate quizzes with the Quiz Generation model
 - **AI Models:** Ollama, LM Studio, OpenAI, Anthropic, Gemini, OpenRouter, and OpenAI-compatible providers. API keys are encrypted with the OS keychain.
 - **Purposes:** a primary and optional fallback model for each AI feature
 - **AI Preferences:** fallback, timeout, retries, streaming, conversation persistence, and error detail
-- **Usage & Status:** request counts, response times, tokens, cost when pricing is known, and fallback history
+- **Usage & Status:** a daily token graph, date and model filters, combined and per-model context against each limit, request counts, response times, cost when pricing is known, and fallback history
 
 ---
 
@@ -568,6 +569,8 @@ Current migrations:
 20. Project resource links
 21. Additional tasks
 22. AI provider registry
+23. AI usage linked to a conversation
+24. Assistant chat activities
 
 ### Inspect or test the database
 
