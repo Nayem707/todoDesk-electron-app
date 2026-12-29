@@ -1,5 +1,23 @@
 import { useState } from "react";
-import { Activity, Cpu, Settings2, SlidersHorizontal, Workflow } from "lucide-react";
+import {
+  Activity,
+  AppWindow,
+  CheckCircle2,
+  Cpu,
+  Database,
+  HardDrive,
+  Info,
+  Layers,
+  Monitor,
+  Moon,
+  Settings2,
+  Shield,
+  SlidersHorizontal,
+  Sun,
+  Trash2,
+  Workflow,
+  type LucideIcon,
+} from "lucide-react";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { Tabs } from "../../components/ui/Tabs";
 import { ModelRegistry } from "./ai/ModelRegistry";
@@ -10,7 +28,6 @@ import { ConfigGate } from "./ai/ui";
 import { useAiConfig } from "./ai/useAiConfig";
 import { useSettings } from "./store/SettingsProvider";
 import { useTodos } from "../todo/store/TodoProvider";
-import type { ThemePreference } from "./types/settings";
 
 type SettingsTab = "general" | "models" | "purposes" | "preferences" | "usage";
 
@@ -70,22 +87,32 @@ function GeneralSettings() {
     <div className="space-y-6">
 
       <section className="rounded-2xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-5">
-        <h2 className="text-sm font-semibold">Theme</h2>
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+          <Sun size={15} aria-hidden="true" />
+          Theme
+        </h2>
         <p className="mt-1 text-sm text-[rgb(var(--muted))]">
           Light, dark, or match the operating system.
         </p>
         <div className="mt-3 grid grid-cols-3 gap-2">
-          {(["light", "dark", "system"] as ThemePreference[]).map((theme) => (
+          {(
+            [
+              ["light", Sun],
+              ["dark", Moon],
+              ["system", Monitor],
+            ] as const
+          ).map(([theme, Icon]) => (
             <button
               key={theme}
               type="button"
               onClick={() => void updateSettings({ theme })}
-              className={`rounded-lg border px-3 py-2 text-sm capitalize ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm capitalize ${
                 settings.theme === theme
                   ? "border-[rgb(var(--accent))] bg-[rgb(var(--accent))]/10 font-medium"
                   : "border-[rgb(var(--border))] hover:bg-black/5 dark:hover:bg-white/10"
               }`}
             >
+              <Icon size={14} aria-hidden="true" />
               {theme}
             </button>
           ))}
@@ -93,7 +120,10 @@ function GeneralSettings() {
       </section>
 
       <section className="rounded-2xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-5">
-        <h2 className="text-sm font-semibold">Safety</h2>
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+          <Shield size={15} aria-hidden="true" />
+          Safety
+        </h2>
         <label className="mt-3 flex items-start gap-3 text-sm">
           <input
             type="checkbox"
@@ -104,7 +134,10 @@ function GeneralSettings() {
             className="mt-0.5 accent-[rgb(var(--accent))]"
           />
           <span>
-            <span className="font-medium">Confirm before deleting tasks</span>
+            <span className="flex items-center gap-1.5 font-medium">
+              <Trash2 size={14} className="text-[rgb(var(--muted))]" aria-hidden="true" />
+              Confirm before deleting tasks
+            </span>
             <span className="mt-0.5 block text-[rgb(var(--muted))]">
               Recommended. Prevents accidental data loss.
             </span>
@@ -113,7 +146,10 @@ function GeneralSettings() {
       </section>
 
       <section className="rounded-2xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-5">
-        <h2 className="text-sm font-semibold">Data</h2>
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+          <Database size={15} aria-hidden="true" />
+          Data
+        </h2>
         <p className="mt-1 text-sm text-[rgb(var(--muted))]">
           Tasks and clipboard history are stored locally in SQLite on this computer.
         </p>
@@ -121,27 +157,32 @@ function GeneralSettings() {
           <button
             type="button"
             onClick={() => setConfirm("completed")}
-            className="rounded-lg border border-[rgb(var(--border))] px-3 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[rgb(var(--border))] px-3 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/10"
           >
+            <CheckCircle2 size={14} aria-hidden="true" />
             Clear completed ({stats?.completed ?? 0})
           </button>
           <button
             type="button"
             onClick={() => setConfirm("all")}
-            className="rounded-lg bg-[rgb(var(--danger))] px-3 py-2 text-sm font-medium text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[rgb(var(--danger))] px-3 py-2 text-sm font-medium text-white"
           >
+            <Trash2 size={14} aria-hidden="true" />
             Clear all tasks
           </button>
         </div>
       </section>
 
       <section className="rounded-2xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-5">
-        <h2 className="text-sm font-semibold">Application</h2>
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+          <Info size={15} aria-hidden="true" />
+          Application
+        </h2>
         <dl className="mt-3 space-y-2 text-sm">
-          <Row label="Name" value="TodoDesk" />
-          <Row label="Version" value="1.0.0" />
-          <Row label="Storage" value="SQLite in the user data folder" />
-          <Row label="Architecture" value="Electron main → preload → React" />
+          <Row icon={AppWindow} label="Name" value="TodoDesk" />
+          <Row icon={Info} label="Version" value="1.0.0" />
+          <Row icon={HardDrive} label="Storage" value="SQLite in the user data folder" />
+          <Row icon={Layers} label="Architecture" value="Electron main → preload → React" />
         </dl>
       </section>
 
@@ -173,10 +214,13 @@ function GeneralSettings() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <dt className="text-[rgb(var(--muted))]">{label}</dt>
+      <dt className="flex items-center gap-1.5 text-[rgb(var(--muted))]">
+        <Icon size={14} aria-hidden="true" />
+        {label}
+      </dt>
       <dd>{value}</dd>
     </div>
   );

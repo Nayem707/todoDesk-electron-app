@@ -52,6 +52,52 @@ function contextLimit(config: AiConfigSnapshot, providerName: string, modelName:
   );
 }
 
+function UsageRing({
+  ratio,
+  percent,
+  used,
+  limit,
+}: {
+  ratio: number;
+  percent: string;
+  used: string;
+  limit: string;
+}) {
+  const size = 168;
+  const stroke = 14;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  return (
+    <div className="flex flex-col items-center py-2">
+      <p className="text-sm font-semibold text-[rgb(var(--accent))]">{percent}</p>
+      <div className="relative mt-2" style={{ width: size, height: size }}>
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden="true">
+          <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgb(var(--border))" strokeWidth={stroke} />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke="rgb(var(--accent))"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - ratio)}
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-3xl font-semibold tabular-nums">{percent}</span>
+          <span className={cn("text-sm", MUTED)}>Used</span>
+        </div>
+      </div>
+      <p className="mt-3 text-sm font-medium">Context</p>
+      <p className={cn("text-xs tabular-nums", MUTED)}>
+        {used} / {limit}
+      </p>
+    </div>
+  );
+}
+
 function UsageChart({ buckets, modelOrder }: { buckets: ReturnType<typeof usageBuckets>; modelOrder: string[] }) {
   const max = Math.max(1, ...buckets.map((bucket) => bucket.tokens));
   const color = (key: string) => MODEL_COLORS[Math.max(0, modelOrder.indexOf(key)) % MODEL_COLORS.length];
@@ -151,6 +197,12 @@ export function UsagePanel({ config, state }: { config: AiConfigSnapshot; state:
     ? contextRows.reduce((sum, row) => sum + (row.limit ?? 0), 0)
     : null;
   const contextRatio = contextCap && contextUsed !== null ? Math.min(1, contextUsed / contextCap) : 0;
+  const contextPercent =
+    contextCap && contextUsed !== null
+      ? contextRatio > 0 && contextRatio < 0.01
+        ? `${(contextRatio * 100).toFixed(1)}%`
+        : `${Math.round(contextRatio * 100)}%`
+      : "—";
 
   return (
     <div className="space-y-4">
@@ -205,53 +257,14 @@ export function UsagePanel({ config, state }: { config: AiConfigSnapshot; state:
             <section className={CARD}>
               <h3 className="flex items-center gap-1.5 text-sm font-semibold">
                 <Gauge size={15} aria-hidden="true" />
-                Total context
+                Usage progress
               </h3>
-              <div className="mt-3 flex items-center justify-between gap-3 text-sm">
-                <span className={MUTED}>Combined usage</span>
-                <span className="tabular-nums">
-                  {contextUsed === null ? "Usage unavailable" : contextUsed.toLocaleString()}
-                  {" / "}
-                  {contextCap ? `${contextCap.toLocaleString()} limit` : "limit not set"}
-                </span>
-              </div>
-              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-                <div className="h-full rounded-full bg-[rgb(var(--accent))]" style={{ width: `${contextRatio * 100}%` }} />
-              </div>
-              {contextRows.length === 0 ? (
-                <p className={cn("mt-3 text-sm", MUTED)}>No model usage in this range.</p>
-              ) : (
-                <ul className="mt-4 space-y-3">
-                  {contextRows.map((row) => {
-                    const used = row.peakInput;
-                    const ratio = row.limit && used !== null ? Math.min(1, used / row.limit) : 0;
-                    return (
-                      <li key={row.key}>
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
-                            <Sparkles size={14} className="shrink-0 text-[rgb(var(--accent))]" aria-hidden="true" />
-                            <span className="truncate">{row.key}</span>
-                          </p>
-                          <p className={cn("text-xs tabular-nums", MUTED)}>
-                            {row.succeeded}/{row.requests} requests · {tokens(row.inputTokens, row.outputTokens)} tokens
-                          </p>
-                        </div>
-                        <div className="mt-1.5 flex items-center justify-between gap-3 text-xs">
-                          <span className={MUTED}>Context</span>
-                          <span className="tabular-nums">
-                            {used === null ? "Usage unavailable" : used.toLocaleString()}
-                            {" / "}
-                            {row.limit ? `${row.limit.toLocaleString()} limit` : "limit not set"}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-                          <div className="h-full rounded-full bg-[rgb(var(--accent))]" style={{ width: `${ratio * 100}%` }} />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+              <UsageRing
+                ratio={contextRatio}
+                percent={contextPercent}
+                used={contextUsed === null ? "Usage unavailable" : contextUsed.toLocaleString()}
+                limit={contextCap ? `${contextCap.toLocaleString()} limit` : "limit not set"}
+              />
             </section>
 
             <section className={CARD}>
@@ -271,6 +284,47 @@ export function UsagePanel({ config, state }: { config: AiConfigSnapshot; state:
               )}
             </section>
           </div>
+
+          <section className={CARD}>
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+              <Cpu size={15} aria-hidden="true" />
+              Models
+            </h3>
+            {contextRows.length === 0 ? (
+              <p className={cn("mt-3 text-sm", MUTED)}>No model usage in this range.</p>
+            ) : (
+              <ul className="mt-4 space-y-3">
+                {contextRows.map((row) => {
+                  const used = row.peakInput;
+                  const ratio = row.limit && used !== null ? Math.min(1, used / row.limit) : 0;
+                  return (
+                    <li key={row.key}>
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+                          <Sparkles size={14} className="shrink-0 text-[rgb(var(--accent))]" aria-hidden="true" />
+                          <span className="truncate">{row.key}</span>
+                        </p>
+                        <p className={cn("text-xs tabular-nums", MUTED)}>
+                          {row.succeeded}/{row.requests} requests · {tokens(row.inputTokens, row.outputTokens)} tokens
+                        </p>
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between gap-3 text-xs">
+                        <span className={MUTED}>Context</span>
+                        <span className="tabular-nums">
+                          {used === null ? "Usage unavailable" : used.toLocaleString()}
+                          {" / "}
+                          {row.limit ? `${row.limit.toLocaleString()} limit` : "limit not set"}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+                        <div className="h-full rounded-full bg-[rgb(var(--accent))]" style={{ width: `${ratio * 100}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
 
           <section className={CARD}>
             <h3 className="flex items-center gap-1.5 text-sm font-semibold">
