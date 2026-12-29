@@ -18,6 +18,7 @@ interface FilterDropdownProps<Id extends string> {
   onChange: (id: Id) => void;
   ariaLabel: string;
   className?: string;
+  disabled?: boolean;
 }
 
 export function FilterDropdown<Id extends string>({
@@ -26,9 +27,11 @@ export function FilterDropdown<Id extends string>({
   onChange,
   ariaLabel,
   className,
+  disabled = false,
 }: FilterDropdownProps<Id>) {
   const [open, setOpen] = useState(false);
   const [alignLeft, setAlignLeft] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const selected = items.find((item) => item.id === value) ?? items[0]!;
@@ -38,14 +41,17 @@ export function FilterDropdown<Id extends string>({
     if (!open) {
       return;
     }
-    const menu = menuRef.current;
-    setAlignLeft((menu?.getBoundingClientRect().left ?? 0) < window.innerWidth / 2);
+    const root = menuRef.current;
+    const panel = root?.querySelector<HTMLElement>('[role="menu"]');
+    const trigger = triggerRef.current?.getBoundingClientRect();
+    setAlignLeft((panel?.getBoundingClientRect().left ?? 0) < window.innerWidth / 2);
+    setOpenUp(Boolean(trigger && trigger.bottom + (panel?.offsetHeight ?? 0) + 8 > window.innerHeight));
     (
-      menu?.querySelector<HTMLElement>('[aria-checked="true"]') ??
-      menu?.querySelector<HTMLElement>('[role="menuitemradio"]')
+      panel?.querySelector<HTMLElement>('[aria-checked="true"]') ??
+      panel?.querySelector<HTMLElement>('[role="menuitemradio"]')
     )?.focus();
     const closeOnOutsideClick = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) {
+      if (!root?.contains(event.target as Node)) {
         setOpen(false);
       }
     };
@@ -94,9 +100,10 @@ export function FilterDropdown<Id extends string>({
       <button
         ref={triggerRef}
         type="button"
+        disabled={disabled}
         onClick={() => setOpen((current) => !current)}
         className={cn(
-          "flex w-48 cursor-pointer items-center gap-2 rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent))]",
+          "flex w-48 cursor-pointer items-center gap-2 rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent))] disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         aria-label={`${ariaLabel}, currently ${itemText(selected)}`}
@@ -112,7 +119,8 @@ export function FilterDropdown<Id extends string>({
           role="menu"
           aria-label={ariaLabel}
           className={cn(
-            "absolute top-full z-20 mt-1 max-h-96 w-56 overflow-y-auto rounded-xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-1 shadow-xl",
+            "absolute z-20 max-h-96 w-56 overflow-y-auto rounded-xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-1 shadow-xl",
+            openUp ? "bottom-full mb-1" : "top-full mt-1",
             alignLeft ? "left-0" : "right-0"
           )}
         >

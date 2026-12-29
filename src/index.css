@@ -237,7 +237,20 @@ select:not(:disabled) {
   overflow: hidden;
   border: 1px solid rgb(var(--border));
   border-radius: 0.75rem;
-  background: rgb(var(--bg));
+  background: #f8f8f8;
+}
+
+.dark .chat-code-block {
+  background: #1e1e1e;
+}
+
+.chat-code-block code {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
 }
 
 .chat-code-header {
