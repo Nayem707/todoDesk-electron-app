@@ -47,7 +47,7 @@ export function Composer({
   visionStatus: AiStatus | null;
   checking: boolean;
   activeStatus: AiStatus | null;
-  modelOptions: { id: string; label: string }[];
+  modelOptions: { id: string; label: string; provider: string }[];
   selectedModelId: string;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   fileInputRef: RefObject<HTMLInputElement | null>;
@@ -182,7 +182,7 @@ export function Composer({
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
               {modelOptions.length > 0 ? (
                 <FilterDropdown
-                  items={modelOptions.map((item) => ({ id: item.id, label: item.label, icon: Sparkles }))}
+                  items={modelOptions.map((item) => ({ id: item.id, label: item.label, icon: Sparkles, group: item.provider }))}
                   value={selectedModelId}
                   onChange={onModel}
                   ariaLabel="Model"

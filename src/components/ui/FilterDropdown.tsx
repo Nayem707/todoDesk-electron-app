@@ -7,6 +7,7 @@ export interface FilterDropdownItem<Id extends string> {
   label: string;
   icon: LucideIcon;
   count?: number;
+  group?: string;
 }
 
 const itemText = ({ label, count }: FilterDropdownItem<string>) =>
@@ -124,30 +125,51 @@ export function FilterDropdown<Id extends string>({
             alignLeft ? "left-0" : "right-0"
           )}
         >
-          {items.map((item) => {
-            const { id, icon: Icon } = item;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={id === value}
-                tabIndex={-1}
-                onClick={() => {
-                  onChange(id);
-                  close();
-                }}
-                className={cn(
-                  "flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-black/5 focus:bg-black/5 dark:hover:bg-white/10 dark:focus:bg-white/10",
-                  id === value && "font-medium text-[rgb(var(--accent))]"
-                )}
-              >
-                <Icon size={15} className="shrink-0" />
-                <span className="min-w-0 flex-1 truncate">{itemText(item)}</span>
-                {id === value ? <Check size={14} className="shrink-0" /> : null}
-              </button>
-            );
-          })}
+          {[...new Set(items.map((item) => item.group))].map((group, index) => (
+            <div
+              key={group ?? ""}
+              role={group ? "group" : "none"}
+              aria-label={group}
+              className={cn(index > 0 && "mt-1 border-t border-[rgb(var(--border))] pt-1")}
+            >
+              {group ? (
+                <div
+                  aria-hidden="true"
+                  // Keeps focus inside the menu so onBlur does not close it.
+                  onMouseDown={(event) => event.preventDefault()}
+                  className="truncate px-3 pb-1 pt-1.5 text-xs font-semibold text-[rgb(var(--muted))]"
+                >
+                  {group}
+                </div>
+              ) : null}
+              {items
+                .filter((item) => item.group === group)
+                .map((item) => {
+                  const { id, icon: Icon } = item;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={id === value}
+                      tabIndex={-1}
+                      onClick={() => {
+                        onChange(id);
+                        close();
+                      }}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-black/5 focus:bg-black/5 dark:hover:bg-white/10 dark:focus:bg-white/10",
+                        id === value && "font-medium text-[rgb(var(--accent))]"
+                      )}
+                    >
+                      <Icon size={15} className="shrink-0" />
+                      <span className="min-w-0 flex-1 truncate">{itemText(item)}</span>
+                      {id === value ? <Check size={14} className="shrink-0" /> : null}
+                    </button>
+                  );
+                })}
+            </div>
+          ))}
         </div>
       ) : null}
     </div>

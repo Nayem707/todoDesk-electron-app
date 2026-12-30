@@ -38,7 +38,7 @@ export function useAssistantChat() {
   const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
   const [analyzingImage, setAnalyzingImage] = useState(false);
   const [dragOver, setDragOver] = useState(false);
-  const [modelOptions, setModelOptions] = useState<{ id: string; label: string }[]>([]);
+  const [modelOptions, setModelOptions] = useState<{ id: string; label: string; provider: string }[]>([]);
   const [selectedModelId, setSelectedModelId] = useState("");
 
   const modeRef = useRef<AiMode>("assistant");
@@ -132,9 +132,11 @@ export function useAssistantChat() {
       if (!purpose) {
         return;
       }
-      const options = config.models
-        .filter((model) => isUsable(config, model) && supports(purpose, model))
-        .map((model) => ({ id: model.id, label: model.displayName }));
+      const options = config.providers.flatMap((provider) =>
+        config.models
+          .filter((model) => model.providerId === provider.id && isUsable(config, model) && supports(purpose, model))
+          .map((model) => ({ id: model.id, label: model.displayName, provider: provider.name }))
+      );
       const assigned = purpose.assignment.primaryModelId ?? "";
       setModelOptions(options);
       setSelectedModelId(options.some((item) => item.id === assigned) ? assigned : "");
