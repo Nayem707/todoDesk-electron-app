@@ -2,15 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { patchAppSession } from "../../../session/sessionClient";
 import { getErrorMessage } from "../../../utils/errors";
 import {
+  autoModel,
   cachedDraft,
   preferredConversationId,
+  setAutoModel,
   setCachedDraft,
   setPreferredConversationId,
 } from "../session";
 import { aiConfigService } from "../../settings/ai/aiConfigService";
 import { isUsable, supports } from "../../settings/ai/ui";
 import { aiService } from "../services/aiService";
-import type { AiConversation, AiMessage, AiMode, AiSendResult, AiStatus, AiStreamEvent } from "../types/ai";
+import { AUTO_MODEL, type AiConversation, type AiMessage, type AiMode, type AiSendResult, type AiStatus, type AiStreamEvent } from "../types/ai";
 import { offlineStatus, readImage, resizeDraft, sameStatus, type PendingImage } from "../utils/assistantUi";
 
 const DRAFT_SAVE_DELAY_MS = 250;
@@ -40,6 +42,7 @@ export function useAssistantChat() {
   const [dragOver, setDragOver] = useState(false);
   const [modelOptions, setModelOptions] = useState<{ id: string; label: string; provider: string }[]>([]);
   const [selectedModelId, setSelectedModelId] = useState("");
+  const [autoPicked, setAutoPicked] = useState("");
 
   const modeRef = useRef<AiMode>("assistant");
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -77,6 +80,9 @@ export function useAssistantChat() {
   };
 
   const setActiveId = (id: string | null) => {
+    if (id !== preferredConversationId) {
+      setAutoPicked("");
+    }
     setPreferredConversationId(id);
     setActiveIdState(id);
     patchAppSession({ assistant: { conversationId: id } });
@@ -139,7 +145,7 @@ export function useAssistantChat() {
       );
       const assigned = purpose.assignment.primaryModelId ?? "";
       setModelOptions(options);
-      setSelectedModelId(options.some((item) => item.id === assigned) ? assigned : "");
+      setSelectedModelId(autoModel ? AUTO_MODEL : options.some((item) => item.id === assigned) ? assigned : "");
     } catch (loadError) {
       console.error("[ai] model list failed", loadError);
     }
@@ -172,11 +178,18 @@ export function useAssistantChat() {
       return;
     }
     const purposeId = pendingImage || analyzingImage ? "vision" : modeRef.current;
-    const previous = modelOptions.find((item) => item.id === selectedModelId)?.label ?? "";
-    const next = modelOptions.find((item) => item.id === id)?.label ?? "";
+    const labelOf = (value: string) =>
+      value === AUTO_MODEL ? "Auto" : (modelOptions.find((item) => item.id === value)?.label ?? "");
+    const previous = labelOf(selectedModelId);
+    const next = labelOf(id);
     setSelectedModelId(id);
     try {
-      await aiConfigService.saveAssignment(purposeId, { primaryModelId: id, enabled: true });
+      if (id !== AUTO_MODEL) {
+        await aiConfigService.saveAssignment(purposeId, { primaryModelId: id, enabled: true });
+      }
+      setAutoModel(id === AUTO_MODEL);
+      setAutoPicked("");
+      patchAppSession({ assistant: { autoModel } });
       if (activeId && next && previous !== next) {
         await aiService.recordActivity(activeId, { activityType: "model_changed", oldValue: previous, newValue: next });
       }
@@ -302,6 +315,9 @@ export function useAssistantChat() {
     }
     setGenerationFailed(false);
     setError("");
+    if (autoModel) {
+      setAutoPicked(result.model ?? "");
+    }
     return true;
   };
 
@@ -530,7 +546,7 @@ export function useAssistantChat() {
       ]);
       setPendingImage(null);
       const ok = await runGeneration(
-        () => aiService.sendImageMessage(activeId, content, { mimeType: image.mimeType, data: image.data, name: image.name }),
+        () => aiService.sendImageMessage(activeId, content, { mimeType: image.mimeType, data: image.data, name: image.name }, autoModel),
         { analyzing: true },
       );
       if (ok) {
@@ -542,7 +558,7 @@ export function useAssistantChat() {
     }
     setDraft("");
     setMessages((current) => [...current, { role: "user", content }]);
-    const ok = await runGeneration(() => aiService.sendMessage(activeId, content, mode));
+    const ok = await runGeneration(() => aiService.sendMessage(activeId, content, mode, autoModel));
     if (ok) {
       clearDraft();
     } else {
@@ -554,13 +570,14 @@ export function useAssistantChat() {
     if (!activeId || sending) {
       return;
     }
-    await runGeneration(() => aiService.retry(activeId, mode));
+    await runGeneration(() => aiService.retry(activeId, mode, autoModel));
   }, [activeId, mode, sending]);
 
   const changeMode = useCallback((next: AiMode) => {
     const previous = modeRef.current;
     modeRef.current = next;
     setMode(next);
+    setAutoPicked("");
     if (activeId && previous !== next) {
       void aiService.recordActivity(activeId, { activityType: "mode_changed", oldValue: previous, newValue: next }).catch((recordError) => {
         console.error("[ai] mode activity failed", recordError);
@@ -600,6 +617,7 @@ export function useAssistantChat() {
     modes: status?.modes ?? EMPTY_MODES,
     modelOptions,
     selectedModelId,
+    autoPicked,
     selectModel,
     canRetry: generationFailed && Boolean(activeId) && messages.at(-1)?.role === "user",
     showEmpty: messages.length === 0 && !sending && streamText === null,

@@ -20,6 +20,7 @@ interface FilterDropdownProps<Id extends string> {
   ariaLabel: string;
   className?: string;
   disabled?: boolean;
+  triggerLabel?: string;
 }
 
 export function FilterDropdown<Id extends string>({
@@ -29,6 +30,7 @@ export function FilterDropdown<Id extends string>({
   ariaLabel,
   className,
   disabled = false,
+  triggerLabel,
 }: FilterDropdownProps<Id>) {
   const [open, setOpen] = useState(false);
   const [alignLeft, setAlignLeft] = useState(false);
@@ -107,12 +109,13 @@ export function FilterDropdown<Id extends string>({
           "flex w-48 cursor-pointer items-center gap-2 rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent))] disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
-        aria-label={`${ariaLabel}, currently ${itemText(selected)}`}
+        aria-label={`${ariaLabel}, currently ${triggerLabel || itemText(selected)}`}
+        title={triggerLabel || undefined}
         aria-haspopup="menu"
         aria-expanded={open}
       >
         <SelectedIcon size={15} className="shrink-0 text-[rgb(var(--muted))]" />
-        <span className="flex-1 truncate text-left">{itemText(selected)}</span>
+        <span className="flex-1 truncate text-left">{triggerLabel || itemText(selected)}</span>
         <ChevronDown size={14} className="shrink-0 text-[rgb(var(--muted))]" />
       </button>
       {open ? (

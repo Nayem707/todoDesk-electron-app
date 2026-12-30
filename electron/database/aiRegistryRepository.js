@@ -322,6 +322,20 @@ export function claimConversationUsage(conversationId, start, end, blockedWindow
   }
 }
 
+export function listRecentUsage(limit = 500) {
+  return queryAll(
+    `SELECT provider_name, model_name, success, duration_ms, created_at FROM ai_usage
+     ORDER BY created_at DESC, rowid DESC LIMIT ?`,
+    [limit]
+  ).map((row) => ({
+    providerName: row.provider_name,
+    modelName: row.model_name,
+    success: Boolean(row.success),
+    durationMs: row.duration_ms,
+    createdAt: row.created_at,
+  }));
+}
+
 export function listConversationUsage(conversationId) {
   return queryAll(
     `SELECT * FROM ai_usage WHERE conversation_id = ? ORDER BY created_at ASC, id ASC`,

@@ -173,7 +173,7 @@ function ensureConversation(conversationId) {
  * Persist the user message, stream tokens to the renderer, then persist the reply.
  * If generation fails, the user message remains in the database.
  */
-export async function sendMessage(conversationId, content, { emit, purpose } = {}) {
+export async function sendMessage(conversationId, content, { emit, purpose, auto } = {}) {
   const text = typeof content === "string" ? content.trim() : "";
   if (!text) {
     throw new Error("Enter a message before sending.");
@@ -207,6 +207,7 @@ export async function sendMessage(conversationId, content, { emit, purpose } = {
   try {
     const reply = await streamChatWithAi(history, {
       purpose,
+      auto,
       conversationId: conversation.id,
       onStatus: (notice) => {
         emitSafe(emit, { requestId, phase: "status", conversationId: conversation.id, notice });
@@ -251,6 +252,7 @@ export async function sendMessage(conversationId, content, { emit, purpose } = {
 
     const result = {
       requestId,
+      model: reply.displayName,
       conversation: aiRepository.getConversationById(conversation.id),
       userMessage: attachImageData(userMessage),
       assistantMessage,
@@ -296,7 +298,7 @@ export async function sendImageMessage(
   conversationId,
   content,
   image,
-  { emit } = {}
+  { emit, auto } = {}
 ) {
   if (!image || typeof image.data !== "string" || !image.data.trim()) {
     throw new Error("Select an image before sending.");
@@ -354,6 +356,8 @@ export async function sendImageMessage(
     const imagePayload = readAiImageBase64(saved.relativePath, saved.mimeType);
     const reply = await analyzeImageWithVision({
       prompt: promptText,
+      auto,
+      autoPrompt: promptText === DEFAULT_IMAGE_PROMPT ? "" : promptText,
       base64Image: imagePayload.base64,
       mimeType: imagePayload.mimeType,
       conversationId: conversation.id,
@@ -377,6 +381,7 @@ export async function sendImageMessage(
 
     const result = {
       requestId,
+      model: reply.displayName,
       conversation: aiRepository.getConversationById(conversation.id),
       userMessage: attachImageData(userMessage),
       assistantMessage,
@@ -425,7 +430,7 @@ export async function sendImageMessage(
  * Retry assistant generation when the last stored message is from the user.
  * Image messages retry via vision; text messages retry via chat stream.
  */
-export async function retryAssistant(conversationId, { emit, purpose } = {}) {
+export async function retryAssistant(conversationId, { emit, purpose, auto } = {}) {
   const conversation = aiRepository.getConversationById(conversationId);
   if (!conversation) {
     throw new Error("Conversation not found.");
@@ -454,6 +459,8 @@ export async function retryAssistant(conversationId, { emit, purpose } = {}) {
       const imagePayload = readAiImageBase64(last.imagePath, last.imageMime);
       reply = await analyzeImageWithVision({
         prompt: last.content,
+        auto,
+        autoPrompt: last.content === DEFAULT_IMAGE_PROMPT ? "" : last.content,
         base64Image: imagePayload.base64,
         mimeType: imagePayload.mimeType,
         conversationId,
@@ -465,6 +472,7 @@ export async function retryAssistant(conversationId, { emit, purpose } = {}) {
       const history = buildHistory(conversationId);
       reply = await streamChatWithAi(history, {
         purpose,
+        auto,
         conversationId,
         onStatus: (notice) => {
           emitSafe(emit, { requestId, phase: "status", conversationId, notice });
@@ -496,6 +504,7 @@ export async function retryAssistant(conversationId, { emit, purpose } = {}) {
 
     const result = {
       requestId,
+      model: reply.displayName,
       conversation: aiRepository.getConversationById(conversationId),
       assistantMessage,
       messages: aiRepository

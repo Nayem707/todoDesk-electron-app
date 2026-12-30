@@ -32,14 +32,16 @@ export const aiService = {
   deleteConversation: (id: string) => unwrap(api().deleteConversation(id)),
   getDraft: () => unwrap(api().getDraft()),
   saveDraft: (content: string) => unwrap(api().saveDraft(content)),
-  sendMessage: (conversationId: string | null, content: string, purpose?: AiMode) =>
-    unwrap(api().sendMessage(conversationId, content, purpose)),
+  sendMessage: (conversationId: string | null, content: string, purpose?: AiMode, auto?: boolean) =>
+    unwrap(api().sendMessage(conversationId, content, purpose, auto)),
   sendImageMessage: (
     conversationId: string | null,
     content: string,
-    image: AiImagePayload
-  ) => unwrap(api().sendImageMessage(conversationId, content, image)),
-  retry: (conversationId: string, purpose?: AiMode) => unwrap(api().retry(conversationId, purpose)),
+    image: AiImagePayload,
+    auto?: boolean
+  ) => unwrap(api().sendImageMessage(conversationId, content, image, auto)),
+  retry: (conversationId: string, purpose?: AiMode, auto?: boolean) =>
+    unwrap(api().retry(conversationId, purpose, auto)),
   onStream: (callback: (event: AiStreamEvent) => void) => api().onStream(callback),
 };
 

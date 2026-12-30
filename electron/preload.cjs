@@ -71,11 +71,11 @@ contextBridge.exposeInMainWorld("aiAPI", {
   deleteConversation: (id) => invoke("ai:deleteConversation", id),
   getDraft: () => invoke("ai:getDraft"),
   saveDraft: (content) => invoke("ai:saveDraft", content),
-  sendMessage: (conversationId, content, purpose) =>
-    invoke("ai:sendMessage", conversationId, content, purpose),
-  sendImageMessage: (conversationId, content, image) =>
-    invoke("ai:sendImageMessage", conversationId, content, image),
-  retry: (conversationId, purpose) => invoke("ai:retry", conversationId, purpose),
+  sendMessage: (conversationId, content, purpose, auto) =>
+    invoke("ai:sendMessage", conversationId, content, purpose, auto),
+  sendImageMessage: (conversationId, content, image, auto) =>
+    invoke("ai:sendImageMessage", conversationId, content, image, auto),
+  retry: (conversationId, purpose, auto) => invoke("ai:retry", conversationId, purpose, auto),
   onStream: (callback) => {
     const listener = (_event, payload) => callback(payload);
     ipcRenderer.on("ai:stream", listener);

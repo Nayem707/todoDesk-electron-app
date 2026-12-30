@@ -407,6 +407,35 @@ try {
   assert.match(calls.at(-1).body.messages[0].content[1].image_url.url, /^data:image\/png;base64,/);
   ok("14. image understanding uses the vision model");
 
+  const { rankModels } = await import("../electron/ai/autoModel.js");
+  const cand = (modelId, contextWindow, capabilities = ["text"]) => ({
+    model: { id: modelId, modelId, displayName: modelId, contextWindow, capabilities, metadata: {} },
+    provider: { name: "P", type: "gemini" },
+  });
+  const pool = [cand("gemini-flash-lite", 8000), cand("gemini-pro", 200000, ["text", "coding", "reasoning"])];
+  const pick = (content, usage = []) =>
+    rankModels(pool, { purpose: "assistant", messages: [{ role: "user", content }], usage })[0].model.id;
+  assert.equal(pick("hi there"), "gemini-flash-lite");
+  assert.equal(pick("debug this python function"), "gemini-pro");
+  assert.equal(pick("compare these two plans"), "gemini-pro");
+  const longChat = Array.from({ length: 4 }, () => ({ role: "user", content: "a".repeat(10000) }));
+  assert.equal(rankModels(pool, { purpose: "translation", messages: [...longChat, { role: "user", content: "hi" }] })[0].model.id, "gemini-pro");
+  assert.equal(pick("hi there", [{ providerName: "P", modelName: "gemini-flash-lite", success: false, durationMs: 5, createdAt: new Date().toISOString() }]), "gemini-pro");
+  config.clearUsage();
+  await config.testProvider(cloud.id);
+  await config.testProvider(ollama.id);
+  const others = repo.listModels().filter((m) => m.enabled && m.id !== gpt.id && m.id !== llama.id);
+  for (const m of others) config.saveModel({ id: m.id, enabled: false });
+  config.saveModel({ id: gpt.id, capabilities: ["text", "vision", "coding", "reasoning"] });
+  state.cloudStatus = 429;
+  const autoChat = await assistant.sendMessage(null, "debug this code", { auto: true });
+  state.cloudStatus = 200;
+  assert.equal(autoChat.model, llama.displayName);
+  assert.equal(config.getUsage().fallbacks[0].reason, "RATE_LIMITED");
+  for (const m of others) config.saveModel({ id: m.id, enabled: true });
+  assistant.deleteConversation(autoChat.conversation.id);
+  ok("auto mode ranks models and switches on failure");
+
   // 15. No leakage
   const exposed = JSON.stringify([config.getSnapshot(), config.getUsage(), await config.testProvider(cloud.id), quiz.getAiConfig(), await assistant.getAiStatus()]);
   assert.ok(!exposed.includes(KEY));

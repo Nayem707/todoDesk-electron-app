@@ -150,14 +150,16 @@ export interface AiAPI {
   sendMessage: (
     conversationId: string | null,
     content: string,
-    purpose?: AiMode
+    purpose?: AiMode,
+    auto?: boolean
   ) => Promise<IpcResult<AiSendResult>>;
   sendImageMessage: (
     conversationId: string | null,
     content: string,
-    image: AiImagePayload
+    image: AiImagePayload,
+    auto?: boolean
   ) => Promise<IpcResult<AiSendResult>>;
-  retry: (conversationId: string, purpose?: AiMode) => Promise<IpcResult<AiSendResult>>;
+  retry: (conversationId: string, purpose?: AiMode, auto?: boolean) => Promise<IpcResult<AiSendResult>>;
   onStream: (callback: (event: AiStreamEvent) => void) => () => void;
 }
 

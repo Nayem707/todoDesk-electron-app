@@ -11,7 +11,14 @@ export function setPreferredConversationId(id: string | null) {
   preferredConversationId = id;
 }
 
-export function restoreAssistantSession(input?: { conversationId?: string | null } | null) {
+export let autoModel = false;
+
+export function setAutoModel(value: boolean) {
+  autoModel = value;
+}
+
+export function restoreAssistantSession(input?: { conversationId?: string | null; autoModel?: boolean } | null) {
+  autoModel = input?.autoModel === true;
   preferredConversationId =
     input?.conversationId === null || typeof input?.conversationId === "string"
       ? input.conversationId

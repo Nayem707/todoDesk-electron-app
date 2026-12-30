@@ -1,8 +1,8 @@
 import type { FormEvent, RefObject } from "react";
-import { ArrowUp, Code2, FileText, Languages, MessageSquare, Plus, Sparkles, X, type LucideIcon } from "lucide-react";
+import { ArrowUp, Code2, FileText, Languages, MessageSquare, Plus, Sparkles, WandSparkles, X, type LucideIcon } from "lucide-react";
 import { FilterDropdown } from "../../../components/ui/FilterDropdown";
 import { cn } from "../../../utils/cn";
-import type { AiMode, AiStatus } from "../types/ai";
+import { AUTO_MODEL, type AiMode, type AiStatus } from "../types/ai";
 import { IMAGE_ACCEPT, navState, resizeDraft, type PendingImage } from "../utils/assistantUi";
 import { AiStatusButton } from "./AiStatusButton";
 
@@ -26,6 +26,7 @@ export function Composer({
   activeStatus,
   modelOptions,
   selectedModelId,
+  autoPicked,
   inputRef,
   fileInputRef,
   onDraft,
@@ -49,6 +50,7 @@ export function Composer({
   activeStatus: AiStatus | null;
   modelOptions: { id: string; label: string; provider: string }[];
   selectedModelId: string;
+  autoPicked: string;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   fileInputRef: RefObject<HTMLInputElement | null>;
   onDraft: (value: string) => void;
@@ -182,8 +184,12 @@ export function Composer({
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
               {modelOptions.length > 0 ? (
                 <FilterDropdown
-                  items={modelOptions.map((item) => ({ id: item.id, label: item.label, icon: Sparkles, group: item.provider }))}
-                  value={selectedModelId}
+                  items={[
+                    { id: AUTO_MODEL, label: "Auto", icon: WandSparkles },
+                    ...modelOptions.map((item) => ({ id: item.id, label: item.label, icon: Sparkles, group: item.provider })),
+                  ]}
+                  value={selectedModelId || modelOptions[0]!.id}
+                  triggerLabel={selectedModelId === AUTO_MODEL && autoPicked ? `Auto · ${autoPicked}` : undefined}
                   onChange={onModel}
                   ariaLabel="Model"
                   disabled={sending}

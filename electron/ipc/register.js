@@ -167,10 +167,11 @@ export function registerIpcHandlers(getMainWindow) {
   handle("ai:saveDraft", (content) => aiService.saveChatDraft(content));
   handle("ai:visionStatus", (fresh) => aiService.getVisionStatus(fresh));
 
-  ipcMain.handle("ai:sendMessage", async (event, conversationId, content, purpose) => {
+  ipcMain.handle("ai:sendMessage", async (event, conversationId, content, purpose, auto) => {
     try {
       const data = await aiService.sendMessage(conversationId, content, {
         purpose,
+        auto,
         emit: (payload) => {
           if (!event.sender.isDestroyed()) {
             event.sender.send("ai:stream", payload);
@@ -187,9 +188,10 @@ export function registerIpcHandlers(getMainWindow) {
     }
   });
 
-  ipcMain.handle("ai:sendImageMessage", async (event, conversationId, content, image) => {
+  ipcMain.handle("ai:sendImageMessage", async (event, conversationId, content, image, auto) => {
     try {
       const data = await aiService.sendImageMessage(conversationId, content, image, {
+        auto,
         emit: (payload) => {
           if (!event.sender.isDestroyed()) {
             event.sender.send("ai:stream", payload);
@@ -206,10 +208,11 @@ export function registerIpcHandlers(getMainWindow) {
     }
   });
 
-  ipcMain.handle("ai:retry", async (event, conversationId, purpose) => {
+  ipcMain.handle("ai:retry", async (event, conversationId, purpose, auto) => {
     try {
       const data = await aiService.retryAssistant(conversationId, {
         purpose,
+        auto,
         emit: (payload) => {
           if (!event.sender.isDestroyed()) {
             event.sender.send("ai:stream", payload);

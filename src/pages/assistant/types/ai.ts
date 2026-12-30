@@ -37,8 +37,11 @@ export interface AiImagePayload {
   name?: string;
 }
 
+export const AUTO_MODEL = "auto";
+
 export interface AiSendResult {
   failed?: boolean;
+  model?: string;
   error?: string;
   requestId?: string;
   conversationId?: string;

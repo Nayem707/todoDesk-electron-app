@@ -28,7 +28,7 @@ export interface AppSession {
     draft: string;
   };
   quiz: { view: string };
-  assistant: { conversationId: string | null };
+  assistant: { conversationId: string | null; autoModel?: boolean };
   bgRemove: {
     background: "transparent" | "white" | "black" | "color" | "image";
     color: string;

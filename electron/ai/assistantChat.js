@@ -85,12 +85,12 @@ function normalizeMessages(messages, purpose) {
   return [{ role: "system", content: MODE_PROMPTS[purpose] }, ...normalized];
 }
 
-export async function streamChatWithAi(messages, { onChunk, onStatus, purpose, conversationId } = {}) {
+export async function streamChatWithAi(messages, { onChunk, onStatus, purpose, conversationId, auto } = {}) {
   const mode = chatPurpose(purpose);
-  return runTask(mode, { messages: normalizeMessages(messages, mode), onChunk, onStatus, conversationId });
+  return runTask(mode, { messages: normalizeMessages(messages, mode), onChunk, onStatus, conversationId, auto: auto === true });
 }
 
-export async function analyzeImageWithVision({ prompt, base64Image, mimeType, conversationId, onStatus }) {
+export async function analyzeImageWithVision({ prompt, base64Image, mimeType, conversationId, onStatus, auto, autoPrompt }) {
   const text = typeof prompt === "string" ? prompt.trim() : "";
   if (!text) {
     throw new Error("Enter a prompt for the image analysis.");
@@ -102,5 +102,7 @@ export async function analyzeImageWithVision({ prompt, base64Image, mimeType, co
     messages: [{ role: "user", content: text, images: [{ mimeType, data: base64Image }] }],
     conversationId,
     onStatus,
+    auto: auto === true,
+    autoPrompt,
   });
 }

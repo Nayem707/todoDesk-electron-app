@@ -109,6 +109,7 @@ export function AssistantPage() {
           activeStatus={chat.activeStatus}
           modelOptions={chat.modelOptions}
           selectedModelId={chat.selectedModelId}
+          autoPicked={chat.autoPicked}
           onModel={chat.selectModel}
           onRefresh={refreshModel}
           inputRef={chat.inputRef}

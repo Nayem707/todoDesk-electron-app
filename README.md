@@ -273,6 +273,7 @@ Then open Assistant:
 - Attach a PNG, JPG, WEBP, or GIF image to ask about it
 - Delete removes the conversation and its messages
 - If the model fails after the user message is saved, the message stays and **Retry** regenerates the reply
+- **Auto** in the model selector picks a model for each message from the prompt type, chat length against each context window, recent failures and rate limits, speed, and price. If that model fails, it tries up to two others.
 - A mode selector appears once Coding & Reasoning, Summarization, or Translation is assigned a model
 - The eye button opens a right-side panel with this chat’s model usage, session summary, and activity, including model switches
 

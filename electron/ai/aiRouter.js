@@ -1,8 +1,11 @@
 import * as repo from "../database/aiRegistryRepository.js";
 import { adapterFor } from "./adapters/index.js";
-import { purposeById } from "./aiCatalog.js";
+import { purposeById, supportsPurpose } from "./aiCatalog.js";
 import { checkProvider, invalidateCheck, providerContext, resolveModel } from "./aiConfigService.js";
 import { AiError, FALLBACK_CODES, RETRYABLE_CODES, toAiError } from "./aiErrors.js";
+import { rankModels } from "./autoModel.js";
+
+const AUTO_ATTEMPTS = 3;
 
 const label = ({ provider, model }) => `${provider.name} / ${model.displayName}`;
 
@@ -127,14 +130,64 @@ async function execute(target, purpose, task, prefs, fallback) {
   }
 }
 
+function autoCandidates(purpose, assignment, task) {
+  const providers = new Map(repo.listProviders().map((p) => [p.id, p]));
+  const candidates = repo
+    .listModels()
+    .map((model) => ({ model, provider: providers.get(model.providerId) }))
+    .filter(
+      ({ model, provider }) =>
+        model.enabled &&
+        model.availability === "available" &&
+        provider?.enabled &&
+        provider.status === "connected" &&
+        supportsPurpose(purpose, model.capabilities)
+    );
+  return rankModels(candidates, {
+    purpose: purpose.id,
+    messages: task.messages,
+    prompt: task.autoPrompt,
+    usage: repo.listRecentUsage(),
+    preferredId: assignment.primaryModelId,
+  }).slice(0, AUTO_ATTEMPTS);
+}
+
+/** Auto mode picks the model itself, so any failure moves on to the next candidate. */
+async function runAuto(ranked, purpose, task, prefs) {
+  let fallback;
+  for (const [index, target] of ranked.entries()) {
+    const last = index === ranked.length - 1;
+    try {
+      return await execute(target, purpose, task, last ? prefs : { ...prefs, retryAttempts: 0 }, fallback);
+    } catch (error) {
+      const failure = toAiError(error);
+      if (last || failure.code === "CANCELLED") {
+        throw failure;
+      }
+      fallback = { from: label(target), reason: failure.code };
+      console.warn(`[ai] ${purpose.id}: auto switching from ${fallback.from} after ${failure.code}`);
+      task.onStatus?.(`${failure.message} Trying ${ranked[index + 1].model.displayName}…`);
+      if (prefs.streaming) {
+        task.onChunk?.("", "");
+      }
+    }
+  }
+}
+
 /**
- * Runs an AI task on the model assigned to `purposeId`.
- * task: { messages: [{ role, content, images?: [{ mimeType, data }] }], temperature?, schema?, onChunk?, signal? }
+ * Runs an AI task on the model assigned to `purposeId`, or the best fit when `task.auto` is set.
+ * task: { messages: [{ role, content, images?: [{ mimeType, data }] }], temperature?, schema?, onChunk?, signal?, auto? }
  */
 export async function runTask(purposeId, task) {
   const prefs = repo.getPreferences();
   try {
     const { purpose, assignment } = assignmentFor(purposeId);
+    if (task.auto) {
+      const ranked = autoCandidates(purpose, assignment, task);
+      if (ranked.length) {
+        return await runAuto(ranked, purpose, task, prefs);
+      }
+    }
     let primary = null;
     try {
       primary = resolveModel(assignment.primaryModelId, purpose);
