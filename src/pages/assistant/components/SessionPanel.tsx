@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useRef } from "react";
+import { memo, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Transition } from "motion/react";
 import {
@@ -8,6 +8,7 @@ import {
   ArrowRight,
   ArrowRightLeft,
   ArrowUpFromLine,
+  ChevronDown,
   Clock,
   Gauge,
   Image,
@@ -125,6 +126,82 @@ function Stat({ icon: Icon, label, value, hint }: { icon: LucideIcon; label: str
   );
 }
 
+function ModelUsage({ model }: { model: AiSessionStats["models"][number] }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <div className="rounded-xl border border-[rgb(var(--border))]">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        title={open ? "Hide usage" : "Show usage"}
+        onClick={() => setOpen((value) => !value)}
+        className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+      >
+        <span className="min-w-0 truncate">{model.modelName}</span>
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className={`shrink-0 text-[rgb(var(--muted))] transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      <div id={panelId} hidden={!open}>
+        <div className="grid grid-cols-2 gap-2 px-3 pb-3 pt-1">
+          <Stat icon={ArrowDownToLine} label="Tokens in" value={tokens(model.inputTokens)} />
+          <Stat icon={ArrowUpFromLine} label="Tokens out" value={tokens(model.outputTokens)} />
+          <Stat icon={Sparkles} label="Total tokens" value={totalTokens(model.inputTokens, model.outputTokens)} />
+          <Stat
+            icon={Send}
+            label="Requests"
+            value={model.requests.toLocaleString()}
+            hint={`${model.succeeded} done · ${model.failed} failed`}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const VISIBLE_ACTIVITIES = 5;
+
+/** Sized to the latest few entries; older ones scroll. */
+function ActivityList({ activities }: { activities: AiSessionActivity[] }) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const [maxHeight, setMaxHeight] = useState<number>();
+
+  useLayoutEffect(() => {
+    const list = listRef.current!;
+    const measure = () => {
+      const next = list.children[VISIBLE_ACTIVITIES] as HTMLElement | undefined;
+      setMaxHeight(next?.offsetTop);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [activities]);
+
+  return (
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label="Activity list"
+      style={{ maxHeight }}
+      className="todo-scroll min-h-40 overscroll-contain pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--accent))]"
+    >
+      <ol
+        ref={listRef}
+        className="relative before:absolute before:bottom-2 before:left-3 before:top-2 before:w-px before:bg-[rgb(var(--border))]"
+      >
+        {activities.map((activity) => (
+          <ActivityItem key={activity.id} activity={activity} />
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function SessionBody({
   stats,
   loading,
@@ -149,39 +226,11 @@ function SessionBody({
         <>
           <section>
             <h3 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--muted))]">
-              <Sparkles size={13} aria-hidden="true" />
-              Models used
-            </h3>
-            {(stats.models ?? []).length === 0 ? (
-              <p className="text-sm text-[rgb(var(--muted))]">Model usage appears after the first reply.</p>
-            ) : (
-              <div className="space-y-3">
-                {(stats.models ?? []).map((model) => (
-                  <div key={model.modelName}>
-                    <p className="mb-2 truncate text-sm font-medium">{model.modelName}</p>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Stat icon={ArrowDownToLine} label="Tokens in" value={tokens(model.inputTokens)} />
-                      <Stat icon={ArrowUpFromLine} label="Tokens out" value={tokens(model.outputTokens)} />
-                      <Stat icon={Sparkles} label="Total tokens" value={totalTokens(model.inputTokens, model.outputTokens)} />
-                      <Stat
-                        icon={Send}
-                        label="Requests"
-                        value={model.requests.toLocaleString()}
-                        hint={`${model.succeeded} done · ${model.failed} failed`}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section>
-            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--muted))]">
               <Activity size={13} aria-hidden="true" />
               Summary
             </h3>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
+              <Stat icon={Send} label="Total requests" value={stats.totals.requests.toLocaleString()} hint={`${stats.totals.succeeded} done · ${stats.totals.failed} failed`} />
               <Stat
                 icon={ArrowDownToLine}
                 label="Tokens in"
@@ -190,7 +239,6 @@ function SessionBody({
               />
               <Stat icon={ArrowUpFromLine} label="Tokens out" value={tokens(stats.totals.outputTokens)} />
               <Stat icon={Sparkles} label="Total tokens" value={totalTokens(stats.totals.inputTokens, stats.totals.outputTokens)} />
-              <Stat icon={Send} label="Requests" value={stats.totals.requests.toLocaleString()} hint={`${stats.totals.succeeded} done · ${stats.totals.failed} failed`} />
               <Stat icon={Clock} label="Average reply" value={duration(stats.totals.averageMs)} />
               <Stat
                 icon={Gauge}
@@ -201,16 +249,28 @@ function SessionBody({
             </div>
           </section>
 
+          <section>
+            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[rgb(var(--muted))]">
+              <Sparkles size={13} aria-hidden="true" />
+              Models used
+            </h3>
+            {(stats.models ?? []).length === 0 ? (
+              <p className="text-sm text-[rgb(var(--muted))]">Model usage appears after the first reply.</p>
+            ) : (
+              <div className="space-y-2">
+                {(stats.models ?? []).map((model) => (
+                  <ModelUsage key={model.modelName} model={model} />
+                ))}
+              </div>
+            )}
+          </section>
+
           <section aria-label="Activity timeline">
             <h3 className="mb-3 text-sm font-semibold">Activity</h3>
             {stats.activities.length === 0 ? (
               <EmptyState title="No activity yet" description="Model switches, messages, and replies in this chat will appear here." />
             ) : (
-              <ol className="relative before:absolute before:bottom-2 before:left-3 before:top-2 before:w-px before:bg-[rgb(var(--border))]">
-                {stats.activities.map((activity) => (
-                  <ActivityItem key={activity.id} activity={activity} />
-                ))}
-              </ol>
+              <ActivityList activities={stats.activities} />
             )}
           </section>
         </>
