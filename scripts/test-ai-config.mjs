@@ -113,9 +113,26 @@ const server = http.createServer(async (req, res) => {
   const auth = req.headers.authorization?.replace("Bearer ", "") ?? req.headers["x-api-key"] ?? req.headers["x-goog-api-key"];
   if (auth !== KEY) return json(401, { error: { message: `bad key ${auth}` } });
   if (route === "/key") return json(200, { data: {} });
+  if (route === "/images/models") {
+    if (!state.images) return json(404, {});
+    const architecture = { input_modalities: ["text", "image"], output_modalities: ["image"] };
+    return json(200, { data: [
+      { id: "acme/edit", architecture, supported_parameters: { input_references: { min: 1 } } },
+      { id: "acme/painter", architecture },
+    ] });
+  }
+  if (route === "/images/generations") {
+    if (state.cloudStatus !== 200) return json(state.cloudStatus, { error: { message: "nope" } });
+    return json(200, { data: [{ b64_json: state.images }], usage: { cost: 0.04 } });
+  }
+  if (route.includes("nano-banana")) {
+    if (state.geminiStatus) return json(state.geminiStatus, { error: { message: "Quota exceeded, limit: 0" } });
+    return json(200, { candidates: [{ content: { parts: [{ text: "Here" }, { inlineData: { mimeType: "image/png", data: state.images } }] } }] });
+  }
   if (route === "/models") {
     if (kind === "gemini") {
-      return json(200, { models: [{ name: "models/gemini-2.5-flash", supportedGenerationMethods: ["generateContent"] }] });
+      const names = state.images ? ["gemini-2.5-flash", "gemini-nano-banana-3"] : ["gemini-2.5-flash"];
+      return json(200, { models: names.map((n) => ({ name: `models/${n}`, supportedGenerationMethods: ["generateContent"] })) });
     }
     if (kind === "anthropic") return json(200, { data: [{ id: "claude-test", display_name: "Claude Test" }] });
     return json(200, {
@@ -435,6 +452,51 @@ try {
   for (const m of others) config.saveModel({ id: m.id, enabled: true });
   assistant.deleteConversation(autoChat.conversation.id);
   ok("auto mode ranks models and switches on failure");
+
+  // New modes
+  assert.ok((await assistant.getAiStatus()).modes.some((m) => m.id === "writing"));
+  const written = await assistant.sendMessage(null, "Write a note", { purpose: "writing" });
+  assert.equal(written.model, gpt.displayName);
+  assert.match(calls.at(-1).body.messages[0].content, /proofread/);
+  config.saveAssignment("writing", { enabled: false });
+  assert.ok(!(await assistant.getAiStatus()).modes.some((m) => m.id === "writing"));
+  assistant.deleteConversation(written.conversation.id);
+
+  assert.equal((await assistant.getAiStatus("image", true)).modelReady, false);
+  state.images = png;
+  const gemini = config.saveProvider({ type: "gemini", name: "Gem", baseUrl: `${base}/gemini`, apiKey: KEY });
+  config.invalidateCheck(cloud.id);
+  const [imageStatus] = await Promise.all([assistant.getAiStatus("image"), assistant.getAiStatus("image")]);
+  assert.equal(imageStatus.modelReady, true);
+  const imageModels = repo.listModels().filter((m) => m.capabilities.includes("image"));
+  assert.deepEqual(imageModels.map((m) => m.modelId).sort(), ["acme/painter", "gemini-nano-banana-3"]);
+  const [painter, banana] = ["acme/painter", "gemini-nano-banana-3"].map((id) => imageModels.find((m) => m.modelId === id));
+  assert.equal((await router.testModel(painter.id)).ok, true);
+  config.clearUsage();
+  config.saveAssignment("image", { primaryModelId: painter.id, enabled: true });
+  const drawn = await assistant.sendMessage(null, "A red fox", { purpose: "image" });
+  assert.equal(calls.at(-1).body.prompt, "A red fox");
+  assert.equal(drawn.assistantMessage.imageUrl, `data:image/png;base64,${png}`);
+  assert.equal(config.getUsage().costUsd, 0.04);
+  state.cloudStatus = 402;
+  assert.equal(await code(() => assistant.sendMessage(drawn.conversation.id, "A blue fox", { purpose: "image" })), "AI_GENERATION_FAILED");
+  assert.equal(repo.getProvider(cloud.id).status, "connected");
+  state.cloudStatus = 200;
+  const redrawn = await assistant.retryAssistant(drawn.conversation.id, { purpose: "image" });
+  assert.ok(redrawn.messages.at(-1).imageUrl);
+  config.saveAssignment("image", { primaryModelId: banana.id });
+  const viaGemini = await assistant.sendMessage(drawn.conversation.id, "A fox", { purpose: "image" });
+  assert.deepEqual(calls.at(-1).body.generationConfig.responseModalities, ["TEXT", "IMAGE"]);
+  assert.ok(viaGemini.assistantMessage.imageUrl);
+  state.geminiStatus = 429;
+  const switched = await assistant.sendMessage(drawn.conversation.id, "A fox", { purpose: "image", auto: true });
+  assert.equal(switched.model, "acme/painter");
+  state.geminiStatus = 0;
+  state.images = null;
+  assistant.deleteConversation(drawn.conversation.id);
+  config.deleteModel(painter.id);
+  config.deleteProvider(gemini.id);
+  ok("new modes pick default models and generated images are saved");
 
   // 15. No leakage
   const exposed = JSON.stringify([config.getSnapshot(), config.getUsage(), await config.testProvider(cloud.id), quiz.getAiConfig(), await assistant.getAiStatus()]);

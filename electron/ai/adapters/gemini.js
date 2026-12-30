@@ -1,6 +1,17 @@
 import { AiError } from "../aiErrors.js";
 import { guessCapabilities } from "../aiCatalog.js";
-import { STATUS_TIMEOUT_MS, collector, jsonLines, readJson, splitSystem, tokenCount, withRequest, withSchemaHint } from "./http.js";
+import {
+  STATUS_TIMEOUT_MS,
+  collector,
+  imageResult,
+  jsonLines,
+  readJson,
+  splitSystem,
+  tokenCount,
+  withImageRequest,
+  withRequest,
+  withSchemaHint,
+} from "./http.js";
 
 const headers = (ctx) => ({ "x-goog-api-key": ctx.apiKey });
 const strip = (id) => id.replace(/^models\//, "");
@@ -37,6 +48,23 @@ export const geminiAdapter = {
             metadata: {},
           };
         });
+    }),
+
+  generateImage: (ctx, task) =>
+    withImageRequest(ctx, task, async (send) => {
+      const response = await send(`/models/${encodeURIComponent(strip(ctx.model.modelId))}:generateContent`, {
+        method: "POST",
+        headers: headers(ctx),
+        body: {
+          contents: [{ role: "user", parts: [{ text: task.messages.at(-1).content }] }],
+          generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+        },
+      });
+      const result = await readJson(ctx, response);
+      const parts = result?.candidates?.[0]?.content?.parts ?? [];
+      // Thinking models can return draft images first; the last one is final.
+      const image = parts.filter((part) => !part.thought && part.inlineData?.data).at(-1)?.inlineData;
+      return imageResult(ctx, image?.data, usage(result?.usageMetadata));
     }),
 
   generate: (ctx, task) =>

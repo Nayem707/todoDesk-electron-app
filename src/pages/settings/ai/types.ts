@@ -10,9 +10,9 @@ export type ProviderType =
   | "openrouter"
   | "custom_cloud";
 
-export type Capability = "text" | "vision" | "coding" | "reasoning";
+export type Capability = "text" | "vision" | "coding" | "reasoning" | "image";
 
-export type PurposeId = "assistant" | "quiz" | "vision" | "coding" | "summarization" | "translation";
+export type PurposeId = "quiz" | "vision" | import("../../assistant/types/ai").AiMode;
 
 export interface ProviderOption {
   key: string;

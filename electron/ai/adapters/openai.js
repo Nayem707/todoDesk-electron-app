@@ -1,12 +1,15 @@
 import { AiError } from "../aiErrors.js";
-import { guessCapabilities } from "../aiCatalog.js";
+import { guessCapabilities, providerType } from "../aiCatalog.js";
+import { assertPublicHost } from "../../webAnalyze/urlSafety.js";
 import {
   STATUS_TIMEOUT_MS,
   collector,
+  imageResult,
   jsonLines,
   readJson,
   sendTolerant,
   tokenCount,
+  withImageRequest,
   withRequest,
   withSchemaHint,
 } from "./http.js";
@@ -51,6 +54,10 @@ function describe(model, priced) {
     capabilities = outputs.includes("text")
       ? [...new Set(["text", ...(inputs.includes("image") ? ["vision"] : []), ...capabilities.filter((c) => c === "coding" || c === "reasoning")])]
       : [];
+    // OpenRouter's auto routers and batch variants list image output but can't serve this mode.
+    if (outputs.includes("image") && !/^openrouter\/|:batch$/.test(modelId)) {
+      capabilities = ["image"];
+    }
   }
   // Only OpenRouter documents per-token USD pricing in this shape.
   const inputPrice = priced ? perMillion(model?.pricing?.prompt) : undefined;
@@ -72,6 +79,24 @@ const usage = (u) => ({
   outputTokens: tokenCount(u?.completion_tokens),
 });
 
+/** Fetches a hosted result without the provider key. */
+async function downloadImage(ctx, link, timeoutMs) {
+  const failed = new AiError("INVALID_REQUEST", `Could not download the image from ${ctx.provider.name}.`);
+  try {
+    const url = new URL(link, ctx.provider.baseUrl);
+    const sameHost = url.origin === new URL(ctx.provider.baseUrl).origin;
+    if (!sameHost || providerType(ctx.provider.type).category === "cloud") {
+      if (url.protocol !== "https:") throw failed;
+      await assertPublicHost(url.hostname);
+    }
+    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
+    if (!response.ok) throw failed;
+    return Buffer.from(await response.arrayBuffer());
+  } catch {
+    throw failed;
+  }
+}
+
 export const openaiAdapter = {
   matches: (listed, wanted) => listed === wanted,
 
@@ -85,7 +110,47 @@ export const openaiAdapter = {
       if (!Array.isArray(body?.data)) {
         throw new AiError("INVALID_ENDPOINT", `${ctx.provider.name} did not answer like an OpenAI-compatible API.`);
       }
-      return body.data.map((model) => describe(model, ctx.provider.type === "openrouter"));
+      const openrouter = ctx.provider.type === "openrouter";
+      const models = body.data.map((model) => describe(model, openrouter));
+      if (!openrouter) {
+        return models;
+      }
+      // Image-only models are left out of OpenRouter's default list.
+      const extra = await send("/images/models", { headers: headers(ctx) })
+        .then((response) => readJson(ctx, response))
+        .catch(() => null);
+      const listed = new Set(models.map((model) => model.modelId));
+      for (const model of Array.isArray(extra?.data) ? extra.data : []) {
+        const params = model?.supported_parameters ?? {};
+        const formats = params.output_format?.values;
+        const needsSource = params.input_references?.min > 0 || !model?.architecture?.input_modalities?.includes("text");
+        if (!listed.has(model?.id) && !needsSource && (!formats || formats.some((f) => ["png", "jpeg", "webp"].includes(f)))) {
+          models.push({ ...describe(model, false), capabilities: ["image"] });
+        }
+      }
+      return models;
+    }),
+
+  generateImage: (ctx, task) =>
+    withImageRequest(ctx, task, async (send) => {
+      const { type } = ctx.provider;
+      const custom = type !== "openrouter" && !/gpt-image|chatgpt-image/.test(ctx.model.modelId);
+      const post = (body) => send("/images/generations", { method: "POST", headers: headers(ctx), body });
+      const body = {
+        model: ctx.model.modelId,
+        prompt: task.messages.at(-1).content,
+        ...(custom ? { response_format: "b64_json" } : {}),
+      };
+      const response = await sendTolerant(post, body, [["response_format", /response_format/i]]);
+      const result = await readJson(ctx, response);
+      const item = result?.data?.[0];
+      const data = item?.b64_json || (item?.url ? await downloadImage(ctx, item.url, task.timeoutMs) : null);
+      const cost = Number(result?.usage?.cost);
+      return imageResult(ctx, data, {
+        inputTokens: tokenCount(result?.usage?.prompt_tokens ?? result?.usage?.input_tokens),
+        outputTokens: tokenCount(result?.usage?.completion_tokens ?? result?.usage?.output_tokens),
+        ...(type === "openrouter" && Number.isFinite(cost) ? { costUsd: cost } : {}),
+      });
     }),
 
   generate: (ctx, task) =>

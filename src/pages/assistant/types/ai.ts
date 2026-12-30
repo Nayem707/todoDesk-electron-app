@@ -19,7 +19,16 @@ export interface AiConversation {
   updatedAt: string;
 }
 
-export type AiMode = "assistant" | "coding" | "summarization" | "translation";
+export type AiMode =
+  | "assistant"
+  | "coding"
+  | "summarization"
+  | "translation"
+  | "image"
+  | "writing"
+  | "planning"
+  | "brainstorming"
+  | "learning";
 
 export interface AiStatus {
   available: boolean;

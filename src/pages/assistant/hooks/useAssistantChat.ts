@@ -118,7 +118,7 @@ export function useAssistantChat() {
   };
 
   const attachImageFile = useCallback(async (file: File | null | undefined) => {
-    if (!file || sending) {
+    if (!file || sending || modeRef.current === "image") {
       return;
     }
     try {
@@ -135,7 +135,7 @@ export function useAssistantChat() {
       const config = await aiConfigService.get();
       const purposeId = pendingImage || analyzingImage ? "vision" : modeRef.current;
       const purpose = config.purposes.find((item) => item.id === purposeId);
-      if (!purpose) {
+      if (!purpose || purposeId !== (pendingImage || analyzingImage ? "vision" : modeRef.current)) {
         return;
       }
       const options = config.providers.flatMap((provider) =>
@@ -582,6 +582,13 @@ export function useAssistantChat() {
       void aiService.recordActivity(activeId, { activityType: "mode_changed", oldValue: previous, newValue: next }).catch((recordError) => {
         console.error("[ai] mode activity failed", recordError);
       });
+    }
+    if (next === "image") {
+      setPendingImage(null);
+      setModelOptions([]);
+      // The status check can register a default image model.
+      void refreshStatus().then(loadModels);
+      return;
     }
     void refreshStatus();
     void loadModels();

@@ -1,7 +1,7 @@
 import * as repo from "../database/aiRegistryRepository.js";
 import { adapterFor } from "./adapters/index.js";
 import { purposeById, supportsPurpose } from "./aiCatalog.js";
-import { checkProvider, invalidateCheck, providerContext, resolveModel } from "./aiConfigService.js";
+import { assignmentOf, checkProvider, invalidateCheck, providerContext, resolveModel } from "./aiConfigService.js";
 import { AiError, FALLBACK_CODES, RETRYABLE_CODES, toAiError } from "./aiErrors.js";
 import { rankModels } from "./autoModel.js";
 
@@ -14,7 +14,10 @@ function assignmentFor(purposeId) {
   if (!purpose) {
     throw new AiError("INVALID_CONFIG", "Unknown AI purpose.");
   }
-  const assignment = repo.getAssignment(purpose.id);
+  const assignment = assignmentOf(purpose.id);
+  if (purpose.requires.includes("image") && !assignment?.primaryModelId) {
+    throw new AiError("MODEL_NOT_FOUND", "No image model is available. Add one with the Image generation capability in AI Settings.");
+  }
   if (!assignment?.enabled) {
     throw new AiError("PURPOSE_DISABLED", `${purpose.label} is turned off. Enable it in AI Settings.`);
   }
@@ -57,6 +60,8 @@ function delay(ms, signal) {
 async function execute(target, purpose, task, prefs, fallback) {
   const { provider, model } = target;
   const onChunk = prefs.streaming ? task.onChunk : undefined;
+  const adapter = adapterFor(provider);
+  const imaging = purpose.requires?.includes("image");
   for (let attempt = 0; ; attempt += 1) {
     const started = performance.now();
     const usage = {
@@ -68,7 +73,7 @@ async function execute(target, purpose, task, prefs, fallback) {
       conversationId: typeof task.conversationId === "string" ? task.conversationId : null,
     };
     try {
-      const result = await adapterFor(provider).generate(providerContext(provider, model), {
+      const result = await (imaging ? adapter.generateImage : adapter.generate)(providerContext(provider, model), {
         ...task,
         onChunk,
         timeoutMs: prefs.timeoutSeconds * 1000,
@@ -83,7 +88,7 @@ async function execute(target, purpose, task, prefs, fallback) {
         durationMs: performance.now() - started,
         inputTokens: result.inputTokens,
         outputTokens: result.outputTokens,
-        costUsd: estimateCost(model, result.inputTokens, result.outputTokens),
+        costUsd: imaging ? (result.costUsd ?? null) : estimateCost(model, result.inputTokens, result.outputTokens),
       });
       if (model.availability !== "available") {
         repo.setModelAvailability(model.id, "available");
@@ -93,6 +98,7 @@ async function execute(target, purpose, task, prefs, fallback) {
       }
       return {
         content,
+        ...(result.image ? { image: result.image } : {}),
         model: model.modelId,
         displayName: model.displayName,
         provider: provider.name,
@@ -105,7 +111,8 @@ async function execute(target, purpose, task, prefs, fallback) {
       if (failure.code === "CANCELLED") {
         throw failure;
       }
-      const retrying = attempt < prefs.retryAttempts && RETRYABLE_CODES.has(failure.code);
+      // Images are billed per generation, so the same model is not retried automatically.
+      const retrying = !imaging && attempt < prefs.retryAttempts && RETRYABLE_CODES.has(failure.code);
       record({
         ...usage,
         ...(retrying ? { fallbackFrom: undefined, fallbackReason: undefined } : {}),
@@ -141,7 +148,8 @@ function autoCandidates(purpose, assignment, task) {
         model.availability === "available" &&
         provider?.enabled &&
         provider.status === "connected" &&
-        supportsPurpose(purpose, model.capabilities)
+        supportsPurpose(purpose, model.capabilities) &&
+        (!purpose.requires.includes("image") || Boolean(adapterFor(provider).generateImage))
     );
   return rankModels(candidates, {
     purpose: purpose.id,
@@ -161,7 +169,9 @@ async function runAuto(ranked, purpose, task, prefs) {
       return await execute(target, purpose, task, last ? prefs : { ...prefs, retryAttempts: 0 }, fallback);
     } catch (error) {
       const failure = toAiError(error);
-      if (last || failure.code === "CANCELLED") {
+      // A refused image prompt is not shopped around to other models.
+      const refused = purpose.requires.includes("image") && failure.code === "INVALID_REQUEST";
+      if (last || refused || failure.code === "CANCELLED") {
         throw failure;
       }
       fallback = { from: label(target), reason: failure.code };
@@ -277,6 +287,17 @@ export async function testModel(id) {
   }
   const provider = repo.getProvider(model.providerId);
   const started = performance.now();
+  if (!model.capabilities.includes("text") && model.capabilities.includes("image")) {
+    // Generating a test image would cost money, so only confirm the model is listed.
+    const check = await checkProvider(provider, { fresh: true });
+    const found = check.models.some((m) => adapterFor(provider).matches(m.modelId, model.modelId));
+    return {
+      ok: found,
+      code: found ? null : (check.code ?? "MODEL_NOT_FOUND"),
+      message: found ? "" : check.message || `${provider.name} does not list the model "${model.modelId}".`,
+      durationMs: Math.round(performance.now() - started),
+    };
+  }
   try {
     await execute(
       { provider, model },

@@ -274,7 +274,8 @@ Then open Assistant:
 - Delete removes the conversation and its messages
 - If the model fails after the user message is saved, the message stays and **Retry** regenerates the reply
 - **Auto** in the model selector picks a model for each message from the prompt type, chat length against each context window, recent failures and rate limits, speed, and price. If that model fails, it tries up to two others.
-- A mode selector appears once Coding & Reasoning, Summarization, or Translation is assigned a model
+- The mode selector offers Image Generation, Writing, Planning, Brainstorming, and Learning, which pick a default model on their own. Coding & Reasoning, Summarization, and Translation appear once assigned a model.
+- Image Generation works with Google Gemini, OpenRouter, OpenAI, and OpenAI-compatible `/images/generations` endpoints. The first use adds one default image model per Gemini, OpenRouter, or OpenAI provider. Generated images are saved with the chat.
 - The eye button opens a right-side panel with this chat’s model usage, session summary, and activity, including model switches
 
 If the provider is stopped, or the model is missing, the page shows a short error instead of a stack trace.

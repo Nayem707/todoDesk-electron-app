@@ -1,5 +1,5 @@
 import type { FormEvent, RefObject } from "react";
-import { ArrowUp, Code2, FileText, Languages, MessageSquare, Plus, Sparkles, WandSparkles, X, type LucideIcon } from "lucide-react";
+import { ArrowUp, BookOpen, Code2, FileText, ImagePlus, Languages, Lightbulb, ListChecks, MessageSquare, PenLine, Plus, Sparkles, WandSparkles, X, type LucideIcon } from "lucide-react";
 import { FilterDropdown } from "../../../components/ui/FilterDropdown";
 import { cn } from "../../../utils/cn";
 import { AUTO_MODEL, type AiMode, type AiStatus } from "../types/ai";
@@ -11,6 +11,19 @@ const MODE_ICONS: Record<AiMode, LucideIcon> = {
   coding: Code2,
   summarization: FileText,
   translation: Languages,
+  image: ImagePlus,
+  writing: PenLine,
+  planning: ListChecks,
+  brainstorming: Lightbulb,
+  learning: BookOpen,
+};
+
+const PLACEHOLDERS: Partial<Record<AiMode, string>> = {
+  image: "Describe the image you want…",
+  writing: "What should I write or improve?",
+  planning: "What do you want to plan?",
+  brainstorming: "What do you need ideas for?",
+  learning: "What do you want to learn?",
 };
 
 export function Composer({
@@ -63,6 +76,7 @@ export function Composer({
   onModel: (id: string) => void;
 }) {
   const visionName = visionStatus?.model || "the image model";
+  const imaging = mode === "image";
 
   return (
     <form
@@ -74,7 +88,7 @@ export function Composer({
       onDragEnter={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (!sending) {
+        if (!sending && !imaging) {
           onDragOver(true);
         }
       }}
@@ -150,7 +164,7 @@ export function Composer({
             placeholder={
               pendingImage
                 ? `Add an instruction for ${visionName}, or send to extract all text…`
-                : "Reply to the assistant"
+                : (PLACEHOLDERS[mode] ?? "Reply to the assistant")
             }
             aria-label="Message"
             className="todo-scroll min-h-[28px] w-full resize-none overflow-hidden bg-transparent px-1 text-[15px] leading-6 text-[rgb(var(--text))] outline-none placeholder:text-[rgb(var(--muted))] disabled:opacity-60"
@@ -160,9 +174,9 @@ export function Composer({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              disabled={sending}
+              disabled={sending || imaging}
               className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[rgb(var(--muted))] hover:bg-black/5 hover:text-[rgb(var(--text))] disabled:opacity-40 dark:hover:bg-white/10"
-              title="Attach Image"
+              title={imaging ? "Image Generation works from text only" : "Attach Image"}
               aria-label="Attach Image"
             >
               <Plus size={18} strokeWidth={1.75} />
@@ -216,7 +230,9 @@ export function Composer({
             </div>
           </div>
         </div>
-        <p className="mt-2 text-center text-[11px] text-[rgb(var(--muted))]">The assistant can make mistakes.</p>
+        <p className="mt-2 text-center text-[11px] text-[rgb(var(--muted))]">
+          {imaging && !checking && !modelOptions.length && status?.message ? status.message : "The assistant can make mistakes."}
+        </p>
       </div>
     </form>
   );

@@ -16,7 +16,7 @@ export const ICON_BUTTON =
   "rounded-md p-1.5 text-[rgb(var(--muted))] hover:bg-black/5 hover:text-[rgb(var(--text))] disabled:opacity-40 dark:hover:bg-white/10";
 export const MUTED = "text-[rgb(var(--muted))]";
 
-export const CAPABILITY_LABELS = { text: "Text", vision: "Vision", coding: "Coding", reasoning: "Reasoning" };
+export const CAPABILITY_LABELS = { text: "Text", vision: "Vision", coding: "Coding", reasoning: "Reasoning", image: "Image generation" };
 
 export function supports(purpose: Purpose, model: AiModel) {
   return (

@@ -153,6 +153,19 @@ function buildHistory(conversationId) {
     }));
 }
 
+function saveReply(conversationId, reply, options = {}) {
+  if (!reply.image) {
+    return aiRepository.createMessage(conversationId, "assistant", reply.content, options);
+  }
+  const saved = saveAiImage(reply.image.buffer, reply.image.mimeType);
+  return attachImageData(
+    aiRepository.createMessage(conversationId, "assistant", reply.content, {
+      imagePath: saved.relativePath,
+      imageMime: saved.mimeType,
+    })
+  );
+}
+
 function ensureConversation(conversationId) {
   let conversation =
     conversationId && typeof conversationId === "string" && conversationId.trim()
@@ -228,11 +241,7 @@ export async function sendMessage(conversationId, content, { emit, purpose, auto
     });
 
     const persistStartedAt = performance.now();
-    const assistantMessage = aiRepository.createMessage(
-      conversation.id,
-      "assistant",
-      reply.content
-    );
+    const assistantMessage = saveReply(conversation.id, reply);
     const model = lastModel(conversation.id);
     note(conversation.id, {
       activityType: "reply_received",
@@ -489,12 +498,7 @@ export async function retryAssistant(conversationId, { emit, purpose, auto } = {
       });
     }
 
-    const assistantMessage = aiRepository.createMessage(
-      conversationId,
-      "assistant",
-      reply.content,
-      { maxContentLength: last.imagePath ? 100_000 : 12_000 }
-    );
+    const assistantMessage = saveReply(conversationId, reply, { maxContentLength: last.imagePath ? 100_000 : 12_000 });
     const model = lastModel(conversationId);
     note(conversationId, {
       activityType: "reply_received",

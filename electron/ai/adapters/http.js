@@ -80,7 +80,52 @@ async function httpError(ctx, response) {
   }
   // Kept in the main process only, for adapter-level recovery decisions.
   error.providerDetail = ctx.apiKey ? detail.replaceAll(ctx.apiKey, "[redacted]") : detail;
+  error.status = status;
   return error;
+}
+
+const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
+
+function sniffImage(buffer) {
+  const head = buffer.subarray(0, 12).toString("latin1");
+  if (head.startsWith("\x89PNG")) return "image/png";
+  if (head.startsWith("\xff\xd8\xff")) return "image/jpeg";
+  if (head.startsWith("RIFF") && head.endsWith("WEBP")) return "image/webp";
+  if (head.startsWith("GIF8")) return "image/gif";
+  return null;
+}
+
+/** Validates generated image bytes and builds the adapter result. */
+export function imageResult(ctx, data, tokens = {}) {
+  const buffer = Buffer.isBuffer(data) ? data : Buffer.from(typeof data === "string" ? data : "", "base64");
+  if (!buffer.length) {
+    throw new AiError("INVALID_REQUEST", `${ctx.model.modelId} did not return an image. Try rewording the prompt.`);
+  }
+  const mimeType = sniffImage(buffer);
+  if (!mimeType) {
+    throw new AiError("UNSUPPORTED_CAPABILITY", `${ctx.model.modelId} returned an unsupported image format.`);
+  }
+  if (buffer.length > MAX_IMAGE_BYTES) {
+    throw new AiError("UNSUPPORTED_CAPABILITY", `${ctx.model.modelId} returned an image larger than 12 MB.`);
+  }
+  return { content: "Generated image", image: { mimeType, buffer }, ...tokens };
+}
+
+/** Image models often need billing, so those failures must not mark the whole provider as broken. */
+export async function withImageRequest(ctx, task, work) {
+  try {
+    return await withRequest(ctx, task, work);
+  } catch (error) {
+    const { status, providerDetail = "" } = error;
+    const name = ctx.provider.name;
+    if (status === 402 || status === 403 || (status === 429 && /limit: 0|quota|billing|credit/i.test(providerDetail))) {
+      throw new AiError("RATE_LIMITED", `${name} refused image generation. Check that your account has billing or credit enabled.`);
+    }
+    if (status === 400 && error.code !== "AUTH_FAILED" && error.code !== "MODEL_NOT_FOUND") {
+      throw new AiError("INVALID_REQUEST", `${name} could not create this image. Try rewording the prompt.`);
+    }
+    throw error;
+  }
 }
 
 export async function readJson(ctx, response) {

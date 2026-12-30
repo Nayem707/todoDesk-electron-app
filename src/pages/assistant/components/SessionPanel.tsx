@@ -35,6 +35,11 @@ const MODE_LABEL: Record<string, string> = {
   coding: "Coding & Reasoning",
   summarization: "Summarization",
   translation: "Translation",
+  image: "Image Generation",
+  writing: "Writing",
+  planning: "Planning",
+  brainstorming: "Brainstorming",
+  learning: "Learning",
 };
 
 function activityValue(activity: AiSessionActivity, value: string | null) {

@@ -2,7 +2,7 @@ import * as activities from "../database/aiActivityRepository.js";
 import * as aiRepository from "../database/aiRepository.js";
 import * as repo from "../database/aiRegistryRepository.js";
 import { purposeById } from "./aiCatalog.js";
-import { resolveModel } from "./aiConfigService.js";
+import { assignmentOf, resolveModel } from "./aiConfigService.js";
 import { chatContext } from "./assistantChat.js";
 
 /** Rough token count from text length. Provider totals replace this when a reply reports them. */
@@ -12,7 +12,7 @@ export function estimateTokens(text) {
 }
 
 function assignedModel(purposeId) {
-  const assignment = repo.getAssignment(purposeId);
+  const assignment = assignmentOf(purposeId);
   if (!assignment?.primaryModelId) {
     return { model: "", contextWindow: null };
   }

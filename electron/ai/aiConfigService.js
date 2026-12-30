@@ -73,15 +73,91 @@ export function providerContext(provider, model) {
   return { provider, model, apiKey };
 }
 
+/** The saved assignment, or a default one for `autoAssign` purposes that have no model yet. */
+export function assignmentOf(purposeId) {
+  const saved = repo.getAssignment(purposeId);
+  const purpose = purposeById(purposeId);
+  if (saved?.primaryModelId || !purpose?.autoAssign) {
+    return saved;
+  }
+  const usable = (model) => {
+    const provider = model && repo.getProvider(model.providerId);
+    return (
+      model?.enabled &&
+      model.availability !== "unavailable" &&
+      provider?.enabled &&
+      supportsPurpose(purpose, model.capabilities) &&
+      (!purpose.requires.includes("image") || Boolean(adapterFor(provider).generateImage))
+    );
+  };
+  const general = repo.getAssignment("assistant");
+  const inherited = general?.enabled ? repo.getModel(general.primaryModelId) : null;
+  const model = usable(inherited) ? inherited : repo.listModels().find(usable);
+  if (!model) {
+    return saved;
+  }
+  return {
+    purpose: purpose.id,
+    primaryModelId: model.id,
+    fallbackModelId: model === inherited ? general.fallbackModelId : null,
+    enabled: true,
+  };
+}
+
+const PREFERRED_IMAGE_MODELS = [/nano-banana-3/, /flash-lite-image/, /flash-image/, /gpt-image.*mini/, /gpt-image/];
+
+/** Registers one image model per provider the first time Image Generation is opened. */
+export async function ensureImageModels() {
+  const hasImageModel = () => repo.listModels().some((m) => m.capabilities.includes("image"));
+  if (hasImageModel()) {
+    return;
+  }
+  const rank = (id) => {
+    const index = PREFERRED_IMAGE_MODELS.findIndex((pattern) => pattern.test(id));
+    return index < 0 ? PREFERRED_IMAGE_MODELS.length : index;
+  };
+  const providers = repo
+    .listProviders()
+    .filter((p) => p.enabled && ["gemini", "openrouter", "openai"].includes(p.type));
+  const picks = await Promise.all(
+    providers.map(async (provider) => {
+      const { models } = await checkProvider(provider);
+      const [best] = models
+        .filter((m) => m.capabilities.includes("image"))
+        .sort((a, b) => rank(a.modelId) - rank(b.modelId) || b.modelId.localeCompare(a.modelId));
+      return best && { provider, best };
+    })
+  );
+  // Another status check may have finished first.
+  if (hasImageModel()) {
+    return;
+  }
+  for (const pick of picks.filter(Boolean)) {
+    const { provider, best } = pick;
+    const taken = repo.listModels().some((m) => m.providerId === provider.id && m.modelId === best.modelId);
+    if (repo.getProvider(provider.id) && !taken) {
+      repo.insertModel({
+        providerId: provider.id,
+        modelId: best.modelId,
+        displayName: best.displayName.slice(0, 120),
+        capabilities: ["image"],
+        enabled: true,
+        contextWindow: best.contextWindow,
+        metadata: best.metadata,
+        availability: "available",
+      });
+    }
+  }
+}
+
 export function getSnapshot() {
-  const assignments = repo.listAssignments();
   return {
     providerTypes: PROVIDER_TYPES,
     capabilities: CAPABILITIES,
     purposes: PURPOSES.map((purpose) => ({
       ...purpose,
       anyOf: purpose.anyOf ?? [],
-      assignment: assignments.find((a) => a.purpose === purpose.id) ?? {
+      assignment: assignmentOf(purpose.id) ?? {
         purpose: purpose.id,
         primaryModelId: null,
         fallbackModelId: null,
@@ -326,6 +402,9 @@ export async function testProvider(id) {
   };
 }
 
+const canServe = (adapter, item) =>
+  item.capabilities.length > 0 && (Boolean(adapter.generateImage) || !item.capabilities.includes("image"));
+
 export async function discoverModels(id) {
   const provider = requireProvider(id);
   const result = await checkProvider(provider, { fresh: true });
@@ -341,7 +420,7 @@ export async function discoverModels(id) {
       fresh.map((item, index) => (index < DESCRIBE_LIMIT ? adapter.describeModel(ctx, item) : item))
     );
   }
-  return fresh.filter((item) => item.capabilities.length).sort((a, b) => a.modelId.localeCompare(b.modelId));
+  return fresh.filter((item) => canServe(adapter, item)).sort((a, b) => a.modelId.localeCompare(b.modelId));
 }
 
 /** Lists models for unsaved provider settings without storing anything. */
@@ -375,7 +454,7 @@ export async function previewModels(input) {
   }
   const registered = existing ? repo.listModels().filter((m) => m.providerId === existing.id) : [];
   return listed
-    .filter((item) => item.modelId && item.capabilities.length && !registered.some((m) => adapter.matches(item.modelId, m.modelId)))
+    .filter((item) => item.modelId && canServe(adapter, item) && !registered.some((m) => adapter.matches(item.modelId, m.modelId)))
     .sort((a, b) => a.modelId.localeCompare(b.modelId));
 }
 
@@ -396,7 +475,7 @@ export async function addDiscoveredModels(providerId, modelIds) {
     if (adapter.describeModel) {
       item = await adapter.describeModel(ctx, item);
     }
-    if (!item.capabilities.length) {
+    if (!canServe(adapter, item)) {
       continue;
     }
     added.push(
@@ -425,7 +504,7 @@ export function resolveModel(id, purpose) {
   if (!model.enabled || !provider.enabled) {
     throw new AiError("MODEL_DISABLED", `${model.displayName} is disabled. Enable it in AI Settings.`);
   }
-  if (!supportsPurpose(purpose, model.capabilities)) {
+  if (!supportsPurpose(purpose, model.capabilities) || (purpose.requires.includes("image") && !adapterFor(provider).generateImage)) {
     throw new AiError("UNSUPPORTED_CAPABILITY", `${model.displayName} does not support ${purpose.label}.`);
   }
   return { model, provider };
@@ -434,7 +513,7 @@ export function resolveModel(id, purpose) {
 export function saveAssignment(purposeId, input) {
   const purpose = requirePurpose(purposeId);
   const data = object(input);
-  const current = repo.getAssignment(purpose.id) ?? { primaryModelId: null, fallbackModelId: null, enabled: false };
+  const current = assignmentOf(purpose.id) ?? { primaryModelId: null, fallbackModelId: null, enabled: false };
   const primaryModelId = "primaryModelId" in data ? data.primaryModelId || null : current.primaryModelId;
   const fallbackModelId = "fallbackModelId" in data ? data.fallbackModelId || null : current.fallbackModelId;
   const enabled = data.enabled === undefined ? current.enabled : data.enabled === true;

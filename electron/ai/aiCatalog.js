@@ -78,9 +78,12 @@ export const PROVIDER_TYPES = [
   },
 ];
 
-export const CAPABILITIES = ["text", "vision", "coding", "reasoning"];
+export const CAPABILITIES = ["text", "vision", "coding", "reasoning", "image"];
 
-/** A model fits a purpose when it has every `requires` capability and one of `anyOf` (if given). */
+/**
+ * A model fits a purpose when it has every `requires` capability and one of `anyOf` (if given).
+ * `autoAssign` purposes pick a default model until the user chooses one.
+ */
 export const PURPOSES = [
   { id: "assistant", label: "General Assistant", description: "Everyday chat in the Assistant.", requires: ["text"] },
   { id: "quiz", label: "Quiz Generation", description: "Writes quiz questions and performance analysis.", requires: ["text"] },
@@ -94,6 +97,11 @@ export const PURPOSES = [
   },
   { id: "summarization", label: "Summarization", description: "Summarize mode in the Assistant.", requires: ["text"] },
   { id: "translation", label: "Translation", description: "Translate mode in the Assistant.", requires: ["text"] },
+  { id: "image", label: "Image Generation", description: "Creates images in the Assistant.", requires: ["image"], autoAssign: true },
+  { id: "writing", label: "Writing", description: "Drafts and polishes text in the Assistant.", requires: ["text"], autoAssign: true },
+  { id: "planning", label: "Planning", description: "Builds plans and schedules in the Assistant.", requires: ["text"], autoAssign: true },
+  { id: "brainstorming", label: "Brainstorming", description: "Suggests ideas in the Assistant.", requires: ["text"], autoAssign: true },
+  { id: "learning", label: "Learning", description: "Explains topics step by step in the Assistant.", requires: ["text"], autoAssign: true },
 ];
 
 export const providerType = (type) => PROVIDER_TYPES.find((item) => item.type === type) ?? null;
@@ -109,7 +117,10 @@ export function supportsPurpose(purpose, capabilities) {
 /** Best-effort guess for discovered models; users can edit the result. */
 export function guessCapabilities(modelId) {
   const id = modelId.toLowerCase();
-  if (/embed|whisper|tts|dall-e|moderation|rerank|transcribe|image-gen|imagen|veo/.test(id)) {
+  if (/dall-e|gpt-image|chatgpt-image|image-gen|nano-banana|gemini.*-image|flux|seedream|stable-diffusion|sdxl|qwen-image|recraft|ideogram/.test(id)) {
+    return ["image"];
+  }
+  if (/embed|whisper|tts|moderation|rerank|transcribe|imagen|veo|sora/.test(id)) {
     return [];
   }
   const caps = ["text"];

@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronUp, Download, Sparkles } from "lucide-react";
 import { memo, useEffect, useRef, useState, type RefObject } from "react";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { cn } from "../../../utils/cn";
@@ -15,6 +15,7 @@ export const ChatThread = memo(function ChatThread({
   streamNotice,
   sending,
   analyzingImage,
+  generatingImage,
   status,
 }: {
   listRef: RefObject<HTMLDivElement | null>;
@@ -25,6 +26,7 @@ export const ChatThread = memo(function ChatThread({
   streamNotice: string;
   sending: boolean;
   analyzingImage: boolean;
+  generatingImage: boolean;
   status: AiStatus | null;
 }) {
   return (
@@ -55,7 +57,7 @@ export const ChatThread = memo(function ChatThread({
           ))}
           {streamText ? <StreamingBubble content={streamText} /> : null}
           {sending && !streamText ? (
-            <TypingIndicator label={streamNotice || (analyzingImage ? "Analyzing image…" : undefined)} />
+            <TypingIndicator label={streamNotice || (analyzingImage ? "Analyzing image…" : generatingImage ? "Generating image…" : undefined)} />
           ) : null}
         </div>
       )}
@@ -81,7 +83,36 @@ const MessageBubble = memo(function MessageBubble({ message }: { message: AiMess
       {isUser && message.imageMissing ? (
         <p className="mb-2 text-xs opacity-80">Attached image is missing on disk.</p>
       ) : null}
-      {isUser ? <CollapsibleUserText content={message.content} /> : <ChatMarkdown content={message.content} />}
+      {isUser ? (
+        <CollapsibleUserText content={message.content} />
+      ) : message.imageUrl ? (
+        <figure className="w-fit max-w-full">
+          <img
+            src={message.imageUrl}
+            alt="Generated"
+            className="max-h-[min(28rem,50vh)] max-w-full rounded-2xl border border-[rgb(var(--border))] object-contain"
+            onLoad={(event) => {
+              // Images decode after the thread has scrolled, so keep the newest one in view.
+              const list = event.currentTarget.closest<HTMLElement>(".todo-scroll");
+              if (list && list.scrollHeight - list.scrollTop - list.clientHeight < event.currentTarget.clientHeight + 80) {
+                list.scrollTop = list.scrollHeight;
+              }
+            }}
+          />
+          <a
+            href={message.imageUrl}
+            download={`tododesk-image.${message.imageMime?.split("/")[1]?.replace("jpeg", "jpg") ?? "png"}`}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] text-[rgb(var(--muted))] hover:bg-black/5 hover:text-[rgb(var(--text))] dark:hover:bg-white/10"
+          >
+            <Download size={14} />
+            Save image
+          </a>
+        </figure>
+      ) : message.imageMissing ? (
+        <p className="text-xs text-[rgb(var(--muted))]">Generated image is missing on disk.</p>
+      ) : (
+        <ChatMarkdown content={message.content} />
+      )}
     </article>
   );
 });

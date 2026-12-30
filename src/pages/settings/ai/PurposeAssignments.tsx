@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Code2, FileText, GraduationCap, Image, Languages, Loader2, MessageSquare, RefreshCw, type LucideIcon } from "lucide-react";
+import { BookOpen, Code2, FileText, GraduationCap, Image, ImagePlus, Languages, Lightbulb, ListChecks, Loader2, MessageSquare, PenLine, RefreshCw, type LucideIcon } from "lucide-react";
 import { cn } from "../../../utils/cn";
 import { aiConfigService } from "./aiConfigService";
 import type { AiConfigSnapshot, Assignment, Purpose, PurposeId } from "./types";
@@ -13,6 +13,11 @@ const ICONS: Record<PurposeId, LucideIcon> = {
   coding: Code2,
   summarization: FileText,
   translation: Languages,
+  image: ImagePlus,
+  writing: PenLine,
+  planning: ListChecks,
+  brainstorming: Lightbulb,
+  learning: BookOpen,
 };
 
 export function PurposeCard({
@@ -99,7 +104,10 @@ export function PurposeCard({
         </Field>
       </div>
       {options.length === 0 ? (
-        <p className={cn("mt-2 text-xs", MUTED)}>No available model supports {needs}. Connect a provider or add a model under AI Models.</p>
+        <p className={cn("mt-2 text-xs", MUTED)}>{purpose.id === "image"
+            ? "A default image model is added when you first open Image Generation in the Assistant. You can also add one under AI Models."
+            : `No available model supports ${needs}. Connect a provider or add a model under AI Models.`}
+        </p>
       ) : null}
       {warning ? (
         <p className="mt-2 text-xs text-[rgb(var(--danger))]">{warning.displayName} is currently unavailable.</p>

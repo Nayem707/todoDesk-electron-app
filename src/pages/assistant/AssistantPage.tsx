@@ -93,6 +93,7 @@ export function AssistantPage() {
           streamNotice={chat.streamNotice}
           sending={chat.sending}
           analyzingImage={chat.analyzingImage}
+          generatingImage={chat.mode === "image"}
           status={chat.status}
         />
 
